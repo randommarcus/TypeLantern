@@ -13,8 +13,12 @@ class CurriculumTest {
     private val curriculum = CurriculumParser.parse(File(dir, "courses.json").readText(), File(dir, "words.txt").readText())
 
     @Test
-    fun hasSixCoursesWithUniqueLessonIds() {
-        assertEquals(6, curriculum.courses.size)
+    fun hasSevenCoursesWithUniqueLessonIdsAndTips() {
+        assertEquals(7, curriculum.courses.size)
+        curriculum.courses.forEach { c ->
+            assertTrue("${c.id} has no icon", c.icon.isNotEmpty())
+            c.lessons.forEach { assertTrue("${it.id} has no tip", it.tip.isNotEmpty()) }
+        }
         val ids = curriculum.courses.flatMap { c -> c.lessons.map { it.id } }
         assertEquals(ids.size, ids.toSet().size)
     }
@@ -71,13 +75,43 @@ class CurriculumTest {
     @Test
     fun poolsGrowWithinCumulativeCourses() {
         val junior = curriculum.course("junior")!!
-        assertEquals("fj", junior.lessons[1].pool)
+        assertEquals("fj", junior.lessons[0].pool)
         assertTrue(junior.lessons[4].pool.toSet().containsAll("fjdksla;".toSet()))
+        // "base" carries keys learned in earlier courses into the pool without counting them as new.
+        val top = curriculum.course("top")!!.lessons[0]
+        assertEquals("ei", top.newKeys)
+        assertTrue(top.pool.toSet().containsAll("asdfghjkl;ei".toSet()))
+    }
+
+    @Test
+    fun journeyKeysAreAllTaughtBeforeTheyAreUsed() {
+        // By the end of the bottom row course every lowercase letter has been introduced.
+        val bottom = curriculum.course("bottom")!!
+        assertTrue(bottom.lessons.last().pool.toSet().containsAll(('a'..'z').toSet()))
+    }
+
+    @Test
+    fun coursesOpenInOrderAndGamesUnlockAfterTheJourney() {
+        val journey = curriculum.journey
+        assertEquals(listOf("junior", "top", "bottom", "capitals", "speed", "symbols"), journey.map { it.id })
+        val none: (String) -> Boolean = { false }
+        assertTrue(curriculum.isCourseOpen(journey[0], none))
+        assertTrue(!curriculum.isCourseOpen(journey[1], none))
+        assertTrue(curriculum.isCourseOpen(curriculum.course("numpad")!!, none)) // optional extra
+        assertTrue(!curriculum.gamesUnlocked(none))
+
+        val juniorIds = journey[0].lessons.map { it.id }.toSet()
+        assertTrue(curriculum.isCourseOpen(journey[1]) { it in juniorIds })
+
+        val allJourney = journey.flatMap { c -> c.lessons.map { it.id } }.toSet()
+        assertEquals(allJourney.size, curriculum.journeyLessonCount)
+        assertTrue(curriculum.gamesUnlocked { it in allJourney }) // keypad lessons are not needed
+        assertTrue(!curriculum.gamesUnlocked { it in allJourney && it != allJourney.last() })
     }
 
     @Test
     fun passRules() {
-        val c = curriculum.course("lower")!!
+        val c = curriculum.course("bottom")!!
         val good = com.keyquest.tv.typing.TypingMetrics(20.0, 20.0, 100.0, 97.0, 80.0, 100, 3, 60000)
         val slow = good.copy(netWpm = 5.0)
         assertTrue(c.isPass(good)); assertEquals(2, c.stars(good))

@@ -12,6 +12,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -62,24 +64,27 @@ fun TypingText(
         modifier = modifier
             .fillMaxWidth()
             .height(TYPING_LINE_HEIGHT)
+            .graphicsLayer() // own layer: a keystroke re-records only this line
             .drawWithCache {
-                val glyphs = line.map { measurer.measure(it.toString(), TypingMono) }
-                val ref = measurer.measure("M", TypingMono)
-                val adv = ref.size.width.toFloat()
-                val lineH = ref.size.height.toFloat()
-                val left = (size.width - adv * line.length) / 2f
+                // One layout per line (monospace, so x = index * advance). Typed/untyped colours are the same layout
+                // drawn twice under complementary clips: a keystroke costs two draws, no text measuring.
+                val layoutLine = measurer.measure(line, TypingMono, softWrap = false, maxLines = 1)
+                val adv = if (line.isEmpty()) 0f else layoutLine.size.width.toFloat() / line.length
+                val lineH = layoutLine.size.height.toFloat()
+                val left = (size.width - layoutLine.size.width) / 2f
                 val top = (size.height - lineH) / 2f
+                val tl = Offset(left, top)
                 onDrawBehind {
                     val cur = position() - start
+                    val split = left + cur * adv
                     drawRoundRect(
                         color = if (errorFlash()) Coral.copy(alpha = 0.6f) else Violet.copy(alpha = 0.45f),
-                        topLeft = Offset(left + cur * adv - 4f, top - 4f),
+                        topLeft = Offset(split - 4f, top - 4f),
                         size = Size(adv + 8f, lineH + 8f),
                         cornerRadius = CornerRadius(12f),
                     )
-                    for (i in glyphs.indices) {
-                        drawText(glyphs[i], color = if (i < cur) Mint else OnBackground, topLeft = Offset(left + i * adv, top))
-                    }
+                    clipRect(right = split) { drawText(layoutLine, color = Mint, topLeft = tl) }
+                    clipRect(left = split) { drawText(layoutLine, color = OnBackground, topLeft = tl) }
                 }
             },
     )

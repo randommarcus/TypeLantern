@@ -35,7 +35,12 @@ import com.keyquest.tv.analytics.daysText
 import com.keyquest.tv.analytics.Milestones
 import com.keyquest.tv.analytics.qrPayload
 import com.keyquest.tv.rememberContainer
+import com.keyquest.tv.ui.components.Art
+import com.keyquest.tv.ui.components.ArtIcon
+import com.keyquest.tv.ui.components.Mascot
+import com.keyquest.tv.ui.components.Mood
 import com.keyquest.tv.ui.components.QrCode
+import com.keyquest.tv.ui.components.tinted
 import com.keyquest.tv.ui.components.TvScaffold
 import com.keyquest.tv.ui.rememberProgress
 import com.keyquest.tv.ui.theme.Background
@@ -63,7 +68,9 @@ fun DiplomaScreen() {
     val progress by rememberProgress()
     val data by produceState<DiplomaData?>(null, profile?.id, progress) {
         val p = profile ?: return@produceState
-        val passed = progress?.values?.count { it.passed } ?: return@produceState
+        // Only lessons in the current curriculum (progress rows for retired lesson ids are ignored).
+        val ids = container.curriculum.courses.flatMap { c -> c.lessons.map { it.id } }.toSet()
+        val passed = progress?.values?.count { it.passed && it.lessonId in ids } ?: return@produceState
         value = withContext(Dispatchers.IO) {
             val best = container.stats.bestTest(p.id, Milestones.MIN_ACCURACY)
             val wpm = best?.netWpm?.toDouble() ?: 0.0
@@ -80,7 +87,7 @@ fun DiplomaScreen() {
     }
     val focus = remember { FocusRequester() }
 
-    TvScaffold(title = "Certificate", compact = true) {
+    TvScaffold(title = "Certificate", compact = true, art = Art.MEDAL) {
         val d = data ?: return@TvScaffold
         LaunchedEffect(Unit) { focus.requestFocus() }
         val payload = remember(d) { qrPayload(d) }
@@ -92,12 +99,16 @@ fun DiplomaScreen() {
             Row(
                 Modifier.fillMaxWidth().weight(1f)
                     .focusRequester(focus).focusable()
-                    .border(BorderStroke(3.dp, levelColor), RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
+                    .border(BorderStroke(4.dp, levelColor), RoundedCornerShape(24.dp))
+                    .background(levelColor.tinted(0.82f), RoundedCornerShape(24.dp))
                     .padding(28.dp),
                 horizontalArrangement = Arrangement.spacedBy(28.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ArtIcon(if (d.milestone != null) Art.TROPHY else Art.MEDAL, Modifier.size(130.dp))
+                    Mascot(Modifier.size(110.dp), mood = if (d.milestone != null) Mood.CHEER else Mood.HAPPY)
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("CERTIFICATE OF ACHIEVEMENT", style = MaterialTheme.typography.labelLarge, color = levelColor)
                     Text(d.name, style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onBackground)
@@ -132,7 +143,7 @@ fun DiplomaScreen() {
                     val earned = i <= levelIndex
                     Row(
                         Modifier.weight(1f).fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(50))
+                            .background(milestoneColors[i].tinted(if (earned) 0.55f else 0.8f), RoundedCornerShape(50))
                             .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),

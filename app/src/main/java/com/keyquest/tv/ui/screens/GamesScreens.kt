@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -51,9 +52,18 @@ import com.keyquest.tv.games.TypingGame
 import com.keyquest.tv.games.WordRacer
 import com.keyquest.tv.games.WordSource
 import com.keyquest.tv.rememberContainer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import com.keyquest.tv.ui.components.Art
+import com.keyquest.tv.ui.components.Confetti
+import com.keyquest.tv.ui.components.Mascot
 import com.keyquest.tv.ui.components.MenuCard
+import com.keyquest.tv.ui.components.Mood
 import com.keyquest.tv.ui.components.NoKeyboardChip
+import com.keyquest.tv.ui.components.ProgressBar
 import com.keyquest.tv.ui.components.TvScaffold
+import com.keyquest.tv.ui.components.tinted
+import com.keyquest.tv.ui.rememberJourney
 import com.keyquest.tv.ui.theme.Coral
 import com.keyquest.tv.ui.theme.Mint
 import com.keyquest.tv.ui.theme.Sky
@@ -61,43 +71,79 @@ import com.keyquest.tv.ui.theme.Sunshine
 import com.keyquest.tv.ui.theme.TvDimens
 import kotlin.random.Random
 
-private class GameInfo(val id: String, val title: String, val blurb: String, val accent: Color)
+private class GameInfo(val id: String, val title: String, val blurb: String, val accent: Color, val art: Art)
 
 private val games = listOf(
-    GameInfo(SkyPop.ID, "Sky Pop", "Pop the letter balloons", Sky),
-    GameInfo(WordRacer.ID, "Word Racer", "Beat the pace car", Sunshine),
-    GameInfo(MeteorDefense.ID, "Meteor Defense", "Zap the falling words", Coral),
+    GameInfo(SkyPop.ID, "Sky Pop", "Pop the letter balloons", Sky, Art.BALLOON),
+    GameInfo(WordRacer.ID, "Word Racer", "Beat the pace car", Sunshine, Art.ROCKET),
+    GameInfo(MeteorDefense.ID, "Meteor Defense", "Zap the falling words", Coral, Art.METEOR),
 )
 
 @Composable
-fun GamesScreen(onPlay: (gameId: String, allKeys: Boolean) -> Unit) {
+fun GamesScreen(onPlay: (gameId: String, allKeys: Boolean) -> Unit, onLearn: () -> Unit) {
     val container = rememberContainer()
     val profile by container.profiles.active.collectAsStateWithLifecycle()
+    val journey = rememberJourney()
     var allKeys by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    val unlocked = journey?.gamesUnlocked == true
+    LaunchedEffect(journey != null) { if (journey != null) focus.requestFocus() }
 
     TvScaffold(
         title = "Games",
-        subtitle = "Type to play!",
+        subtitle = if (unlocked) "Type to play!" else "Finish your typing journey to unlock the games",
+        art = Art.GAMES,
         trailing = {
-            Button(onClick = { allKeys = !allKeys }) {
-                Text(if (allKeys) "Letters: all of them" else "Letters: the ones I know")
+            if (unlocked) {
+                Button(onClick = { allKeys = !allKeys }) {
+                    Text(if (allKeys) "Letters: all of them" else "Letters: the ones I know")
+                }
             }
         },
     ) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            games.forEachIndexed { i, g ->
-                val best = profile?.let { container.settings.bestScore(it.id, g.id) } ?: 0
-                MenuCard(
-                    title = g.title,
-                    subtitle = if (best > 0) "${g.blurb}\nBest: $best" else g.blurb,
-                    accent = g.accent,
-                    onClick = { onPlay(g.id, allKeys) },
-                    modifier = Modifier.weight(1f).fillMaxSize().let { if (i == 0) it.focusRequester(focus) else it },
-                )
+        if (journey == null) return@TvScaffold
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            if (!unlocked) GamesLocked(journey.done, journey.total, onLearn, focus)
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                games.forEachIndexed { i, g ->
+                    val best = profile?.let { container.settings.bestScore(it.id, g.id) } ?: 0
+                    MenuCard(
+                        title = g.title,
+                        subtitle = when {
+                            !unlocked -> g.blurb
+                            best > 0 -> "${g.blurb}\nBest: $best"
+                            else -> g.blurb
+                        },
+                        accent = g.accent,
+                        art = g.art,
+                        locked = !unlocked,
+                        onClick = { if (unlocked) onPlay(g.id, allKeys) },
+                        modifier = Modifier.weight(1f).fillMaxSize().let { if (i == 0 && unlocked) it.focusRequester(focus) else it },
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun GamesLocked(done: Int, total: Int, onLearn: () -> Unit, focus: FocusRequester) {
+    Row(
+        Modifier.fillMaxWidth().background(Coral.tinted(0.7f), RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Mascot(Modifier.size(96.dp), mood = Mood.THINK)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Finish the courses to unlock the games!", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            ProgressBar(if (total == 0) 0f else done.toFloat() / total, Sunshine)
+            Text(
+                "$done of $total lessons done. (The keypad course is a bonus.)",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Button(onClick = onLearn, modifier = Modifier.focusRequester(focus)) { Text("Keep learning") }
     }
 }
 
@@ -189,6 +235,7 @@ private fun GameHost(game: TypingGame, hasKeyboard: Boolean, onAgain: (levelUp: 
                     true
                 }
                 .focusable()
+                .graphicsLayer() // the per-frame redraw stays inside the game's own layer
                 .drawBehind {
                     frame.longValue // subscribe: redraw every frame
                     game.draw(this, text)
@@ -211,9 +258,15 @@ private fun GameOver(game: TypingGame, previousBest: Int, onAgain: (Boolean) -> 
     LaunchedEffect(Unit) { primary.requestFocus() }
     val m = remember(game) { game.stats.metrics(60_000) }
     val wonRace = (game as? WordRacer)?.won == true
+    val newBest = game.score > previousBest && game.score > 0
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(28.dp)).padding(32.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+        Mascot(Modifier.size(140.dp), mood = if (newBest || wonRace) Mood.CHEER else Mood.HAPPY)
         Column(
-            Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp)).padding(36.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -236,5 +289,7 @@ private fun GameOver(game: TypingGame, previousBest: Int, onAgain: (Boolean) -> 
                 Button(onClick = onBack) { Text("Back") }
             }
         }
+        }
+        if (newBest || wonRace) Confetti()
     }
 }

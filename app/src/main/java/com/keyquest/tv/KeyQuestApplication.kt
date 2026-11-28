@@ -32,6 +32,11 @@ class AppContainer(context: Context) {
     val stats = StatsRepository(db)
     val progress = ProgressRepository(db.progressDao())
 
+    /** Opens the database (runs migrations) so the first query doesn't pay for it. Call off the main thread. */
+    fun warmUpDb() {
+        db.openHelper.writableDatabase
+    }
+
     /** Course JSON + word list, parsed once (small: a few KB). */
     val curriculum: Curriculum by lazy { CurriculumParser.load(context) }
 
@@ -46,6 +51,18 @@ class AppContainer(context: Context) {
 
 class KeyQuestApplication : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Warm up off the main thread so the first Learn/lesson/game screen doesn't hitch on parsing,
+        // opening SQLite or creating SoundPool.
+        Thread {
+            container.curriculum
+            container.sound
+            container.passages
+            container.warmUpDb()
+        }.apply { name = "warm-up"; priority = Thread.MIN_PRIORITY + 1 }.start()
+    }
 }
 
 @Composable

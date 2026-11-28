@@ -10,6 +10,7 @@ val KeyQuestTypography = Typography(
     displayMedium = TextStyle(fontSize = 52.sp, fontWeight = FontWeight.Bold),
     headlineLarge = TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Bold),
     headlineMedium = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.SemiBold),
+    headlineSmall = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Bold),
     titleLarge = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.SemiBold),
     bodyLarge = TextStyle(fontSize = 22.sp),
     bodyMedium = TextStyle(fontSize = 20.sp),

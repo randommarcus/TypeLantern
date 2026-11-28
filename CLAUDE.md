@@ -4,7 +4,8 @@ Offline-first educational typing tutor for Android TV / Google TV, driven by a U
 plus the 5-way D-pad remote. UI is 100% original (not a clone of any desktop product).
 
 ## Status
-Phases 1-5 complete (verified on the real TV). Roadmap:
+Phases 1-5 complete (verified on the real TV), plus a performance pass, colourful kid UI, and the curriculum rebuilt as
+one journey. Roadmap:
 1. Foundation & shell (done)
 2. Typing engine, WPM/accuracy/bigram calc, vector on-screen keyboard, Room schema for profiles & stats (done)
 3. JSON curriculum (6 courses), lesson progression, Smart/Custom Review (done)
@@ -34,7 +35,9 @@ assets/curriculum/       courses.json (6 courses, see "Authoring lessons") + wor
                          + passages.txt (typing-test passages, blank-line separated, plain ASCII only)
 ui/KeyQuestApp.kt        root: background, Esc-as-Back, nav host
 ui/theme/                Color (finger + profile palettes), Type (TypingMono), Theme (+ TvDimens safe zones)
-ui/components/           TvScaffold, MenuCard, ProfileChip, KeyboardBanner, KeyboardVisualizer (Canvas), TypingText (Canvas)
+ui/components/           TvScaffold, MenuCard, ProfileChip, KeyboardBanner, KeyboardVisualizer (Canvas), TypingText (Canvas),
+                         Art (vector illustrations: ArtIcon, StarRow), Mascot (Kiki, SpeechBubble, Confetti, Backdrop),
+                         ResultStats (ResultLayout shared by every result screen), KeyChip (+ Keycap), HandGuide
 ui/navigation/           Routes, AppNavHost
 ui/screens/              Home, Practice (Typing Lab), Profiles, Settings (hint mode), Placeholder
 (planned) curriculum/ games/ audio/
@@ -52,9 +55,15 @@ ui/screens/              Home, Practice (Typing Lab), Profiles, Settings (hint m
 - Conventional Commits (`feat:`, `fix:`, `chore:`), one commit per completed phase step.
 
 ## Authoring lessons (assets/curriculum/courses.json)
-Lesson = `{id, title, new, kind, [pool], [lines], [count], [top]}`. `kind`: `keys` (random 2-4 char groups, new keys
+One linear journey for kids: Home Row Heroes -> Top Row Climbers -> Bottom Row Divers -> Capitals & Marks -> Speed
+Builders -> Numbers & Symbols, plus the optional Numeric Keypad bonus. Journey courses (layout us-qwerty) open in order;
+the keypad course is always open. Games unlock only when every journey lesson is passed (`Curriculum.gamesUnlocked`).
+Lesson = `{id, title, new, kind, tip, [pool], [lines], [count], [top]}`. `tip` is Kiki's line on the "get ready"
+card (required). `kind`: `keys` (random 2-4 char groups, new keys
 weighted), `words` (from words.txt filtered to the pool; falls back to keys if < 5 words), `mix`, `text` (fixed `lines`,
-each <= 32 chars). Course `cumulative: true` makes each pool the union of all `new` keys so far; otherwise give `pool`.
+each <= 32 chars). Course `cumulative: true` makes each pool the union of all `new` keys so far (seeded with the course's
+`base`: keys learned in earlier courses, in the pool but not weighted as new); otherwise give `pool`. Course `icon` picks
+its picture (`Art.forCourse`). Keep course titles short enough for two lines on a card.
 Course `layout` is `us-qwerty` (default) or `numpad`; `minAccuracy`/`minWpm` set the pass goal (stars: 90/95/98% style
 by accuracy: 1 pass, 2 >=95, 3 >=98). Lesson ids are the progress keys in Room: never rename or reorder shipped ids.
 `CurriculumTest` validates the real file (pool compliance, typable chars, line length, enough words): run it after edits.
@@ -83,7 +92,24 @@ Hot-path state (`position`, error flash, highlight) is read ONLY inside `drawWit
 `adb shell input text 'asdf%sjkl;'` (`%s` = space; quote shell-special chars). Unit tests: `.\gradlew.bat testDebugUnitTest`.
 Room cannot use SQLite UPSERT on minSdk 24, so stats are merged read-modify-write inside `withTransaction`.
 
+## Look and feel
+Colourful and kid-first: every screen gets an `art` in its `TvScaffold` title, cards are accent-tinted `MenuCard`s with
+an `Art` illustration (locked cards keep their colour, dimmed, with a padlock badge), results use `ResultLayout`
+(Kiki + confetti + stat tiles). Illustrations are drawn in `Art.kt` in a 100x100 box: add a new enum case there,
+never a bitmap. Text on cards must fit at 1080p (check titles on the TV: two lines max).
+
 ## Performance rules (budget TVs: 1-2 GB RAM)
+- Judge performance only on the `qa` build (`assembleQa`: R8, not debuggable, debug-signed). Debug Compose is 3-5x
+  slower: on the test TV debug was 75% janky / 55 MB, qa 13% / 21 MB before any code changes.
+- `baseline-prof.txt` + profileinstaller precompile the app. After a sideload, force it:
+  `adb shell cmd package compile -m speed-profile -f com.keyquest.tv`.
+- No endless animations: they redraw the whole window at 60 fps (the TV GPU then sits near its limit). Animate a few
+  cycles after a change and then stop (HandGuide pulse, Kiki's bob, confetti). An idle screen should render 0 frames.
+- Anything that redraws often lives in its own `graphicsLayer()` (keyboard, typing line, hands, game canvas, art) so
+  it never re-records its neighbours. The backdrop is an offscreen (cached texture) layer; the window background is
+  removed after `setContent` to save a full-screen fill.
+- Measure: `adb shell dumpsys gfxinfo com.keyquest.tv` - look at Missed Vsync / Slow UI thread / Frame deadline missed
+  (the "Janky" % is inflated by the "High input latency" flag on injected input).
 - No bitmap assets for UI; use vectors and `Canvas`.
 - Keystroke path must not allocate or trigger broad recomposition: hoist state, immutable data classes, read state in
   the smallest scope (use lambdas / `derivedStateOf` / draw-phase reads).
@@ -95,6 +121,7 @@ Requires a JDK 17+. Android Studio's bundled one works:
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat assembleDebug
+.\gradlew.bat assembleQa         # release-speed APK for testing on the TV (installs over debug, keeps data)
 .\gradlew.bat bundleRelease      # .aab (signing config template arrives in Phase 6)
 ```
 `local.properties` (gitignored) holds `sdk.dir`.

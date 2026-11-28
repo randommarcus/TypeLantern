@@ -1,0 +1,5 @@
+# Baseline profile: ahead-of-time compile the whole app (it is small) so the first launch and every typing
+# screen run compiled code instead of the interpreter/JIT. Compose and AndroidX ship their own profiles,
+# which are merged in at build time. profileinstaller applies them on sideloaded installs too.
+HSPLcom/keyquest/tv/**->**(**)**
+Lcom/keyquest/tv/**;

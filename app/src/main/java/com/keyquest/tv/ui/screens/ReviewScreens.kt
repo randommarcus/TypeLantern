@@ -28,9 +28,11 @@ import com.keyquest.tv.curriculum.ReviewPlan
 import com.keyquest.tv.rememberContainer
 import com.keyquest.tv.typing.TypingMetrics
 import com.keyquest.tv.typing.UsQwertyLayout
+import com.keyquest.tv.ui.components.Art
 import com.keyquest.tv.ui.components.KeyChip
 import com.keyquest.tv.ui.components.MenuCard
-import com.keyquest.tv.ui.components.ResultStats
+import com.keyquest.tv.ui.components.ResultLayout
+import com.keyquest.tv.ui.components.color
 import com.keyquest.tv.ui.components.TvScaffold
 import com.keyquest.tv.ui.theme.Mint
 import com.keyquest.tv.ui.theme.Violet
@@ -50,9 +52,10 @@ fun ReviewHubScreen(onSmart: () -> Unit, onCustom: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
-    TvScaffold(title = "Review", subtitle = "Practise the keys that need it most") {
+    TvScaffold(title = "Review", subtitle = "Practise the keys that need it most", art = Art.REVIEW) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             MenuCard(
+                art = Art.BULB,
                 title = "Smart Review",
                 subtitle = when {
                     weak == null -> "Checking your stats..."
@@ -64,6 +67,7 @@ fun ReviewHubScreen(onSmart: () -> Unit, onCustom: () -> Unit) {
                 modifier = Modifier.weight(1f).fillMaxSize().focusRequester(focus),
             )
             MenuCard(
+                art = Art.KEYBOARD,
                 title = "Custom Review",
                 subtitle = "Pick up to ${ReviewGenerator.MAX_CUSTOM_KEYS} keys",
                 accent = Violet,
@@ -82,13 +86,14 @@ fun CustomReviewPickerScreen(onStart: (List<Char>) -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocus() }
 
-    TvScaffold(title = "Custom Review", subtitle = "Choose up to ${ReviewGenerator.MAX_CUSTOM_KEYS} keys to drill") {
+    TvScaffold(title = "Custom Review", subtitle = "Choose up to ${ReviewGenerator.MAX_CUSTOM_KEYS} keys to drill", art = Art.KEYBOARD) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             pickerRows.forEachIndexed { r, row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEachIndexed { c, ch ->
                         KeyChip(
                             label = ch.toString(),
+                            color = UsQwertyLayout.locate(ch)?.let { UsQwertyLayout.keys[it.keyId].finger.color() } ?: Violet,
                             selected = ch in selected,
                             onClick = {
                                 if (ch in selected) selected.remove(ch)
@@ -159,17 +164,13 @@ fun ReviewPlayScreen(mode: String, customKeys: List<Char>, hasKeyboard: Boolean,
 private fun ReviewResult(m: TypingMetrics, plan: ReviewPlan, onAgain: () -> Unit, onBack: () -> Unit) {
     val primary = remember { FocusRequester() }
     LaunchedEffect(Unit) { primary.requestFocus() }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Review done!", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
-        Text(
-            "Keys practised: " + plan.keys.joinToString(" "),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        ResultStats(m)
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Button(onClick = onAgain, modifier = Modifier.focusRequester(primary)) { Text("Another round") }
-            Button(onClick = onBack) { Text("Back") }
-        }
+    ResultLayout(
+        title = "Review done!",
+        m = m,
+        celebrate = m.accuracy >= 90,
+        message = "Keys practised: " + plan.keys.joinToString("  "),
+    ) {
+        Button(onClick = onAgain, modifier = Modifier.focusRequester(primary)) { Text("Another round") }
+        Button(onClick = onBack) { Text("Back") }
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,12 +20,12 @@ import com.keyquest.tv.ui.theme.Sunshine
 fun NoKeyboardChip(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(50))
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .background(Sunshine.tinted(0.7f), RoundedCornerShape(50))
+            .padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "⌨", style = MaterialTheme.typography.titleLarge, color = Sunshine)
+        ArtIcon(Art.KEYBOARD, Modifier.size(32.dp))
         Text("Connect a keyboard", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -34,18 +35,18 @@ fun NoKeyboardChip(modifier: Modifier = Modifier) {
  * Deliberately not focusable so it never traps D-pad focus. [compact] is a one-line version.
  */
 @Composable
-fun KeyboardBanner(modifier: Modifier = Modifier, compact: Boolean = false) {
+fun KeyboardBanner(modifier: Modifier = Modifier, compact: Boolean = false, text: String? = null, art: Art = Art.KEYBOARD) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
-            .padding(horizontal = 20.dp, vertical = if (compact) 8.dp else 12.dp),
+            .background(Sunshine.tinted(0.72f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 18.dp, vertical = if (compact) 4.dp else 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "⌨", style = MaterialTheme.typography.headlineMedium, color = Sunshine)
+        ArtIcon(art, Modifier.size(if (compact) 36.dp else 48.dp))
         Text(
-            text = if (compact) {
+            text = text ?: if (compact) {
                 "No keyboard found. Connect a USB or Bluetooth keyboard to type."
             } else {
                 "No keyboard found. Connect a USB or Bluetooth keyboard to practise typing. You can still browse with your remote."

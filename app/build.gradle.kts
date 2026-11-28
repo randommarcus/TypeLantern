@@ -33,6 +33,13 @@ android {
             )
             // Signing config template is added in Phase 6.
         }
+        // Release-speed build for testing on a TV: R8, not debuggable, signed with the debug key.
+        // Debug builds of Compose are several times slower; judge performance only on this one.
+        create("qa") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {
@@ -42,6 +49,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    lint {
+        // lifecycle's LiveData detector crashes on Kotlin 2 analysis APIs (we use no LiveData).
+        disable += "NullSafeMutableLiveData"
     }
 
     packaging {
@@ -68,6 +80,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.profileinstaller) // installs baseline profiles (ours + Compose's) on sideload too
     implementation(libs.zxing.core) // QR encoding only (pure Java, no camera/native code)
     ksp(libs.androidx.room.compiler)
 

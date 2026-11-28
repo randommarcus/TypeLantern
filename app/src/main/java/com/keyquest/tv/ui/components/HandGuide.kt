@@ -1,15 +1,17 @@
 package com.keyquest.tv.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -33,6 +35,8 @@ private val PalmColor = Color(0xFF3A4170)
 /** Width / height of the hand drawing. Size hands with `Modifier.aspectRatio(HAND_ASPECT)`. */
 const val HAND_ASPECT = 100f / 104f
 
+private const val PULSES = 3
+
 // Geometry in a 100 x 104 unit box, drawn as a LEFT hand seen from above (palm down, fingers up). The top
 // 12 units are headroom for the bouncing tap dot. The right hand is the same drawing mirrored, so slot 0 is
 // always the outer (pinky) finger.
@@ -50,18 +54,27 @@ private val rightSlots = listOf(Finger.RightPinky, Finger.RightRing, Finger.Righ
  * so a keystroke or animation frame redraws this small canvas without recomposing anything.
  */
 @Composable
-fun HandGuide(isLeft: Boolean, active: () -> Set<Finger>, modifier: Modifier = Modifier) {
+fun HandGuide(isLeft: Boolean, active: () -> Int, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
-    val pulse = rememberInfiniteTransition(label = "hand").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
-        label = "pulse",
-    )
+    // A few pulses each time the lit fingers change, then a still frame: an endless animation would redraw the
+    // whole window at 60 fps even while the child is just looking, which budget TV GPUs can barely sustain.
+    val pulse = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { active() }.collectLatest { on ->
+            pulse.snapTo(0f)
+            if (on != 0) {
+                repeat(PULSES) {
+                    pulse.animateTo(1f, tween(900, easing = LinearEasing))
+                    pulse.snapTo(0f)
+                }
+            }
+        }
+    }
     val slots = if (isLeft) leftSlots else rightSlots
 
     Box(
-        modifier = modifier.drawWithCache {
+        // Own layer: the pulse redraws only this hand, not the keyboard and text around it.
+        modifier = modifier.graphicsLayer().drawWithCache {
             val s = min(size.width / 100f, size.height / 104f)
             val ox = (size.width - 100f * s) / 2f
             val oy = (size.height - 104f * s) / 2f
@@ -71,6 +84,7 @@ fun HandGuide(isLeft: Boolean, active: () -> Set<Finger>, modifier: Modifier = M
             )
             onDrawBehind {
                 val on = active()
+                // Nothing lit: draw a still frame and don't subscribe to the pulse (no per-frame redraws).
                 val p = pulse.value
                 withTransform({
                     translate(ox, oy)
@@ -78,11 +92,11 @@ fun HandGuide(isLeft: Boolean, active: () -> Set<Finger>, modifier: Modifier = M
                     if (!isLeft) scale(-1f, 1f, pivot = Offset(50f, 0f))
                 }) {
                     slots.forEachIndexed { i, f ->
-                        drawFinger(slotX[i], slotTop[i], FINGER_W, FINGER_BOTTOM, f.color(), f in on, p)
+                        drawFinger(slotX[i], slotTop[i], FINGER_W, FINGER_BOTTOM, f.color(), on and (1 shl f.ordinal) != 0, p)
                     }
                     // Thumb: tucked under the palm, angled towards the keyboard's space bar.
                     rotate(28f, pivot = Offset(78f, 94f)) {
-                        drawFinger(78f, 62f, 15f, 94f, Finger.Thumb.color(), Finger.Thumb in on, p)
+                        drawFinger(78f, 62f, 15f, 94f, Finger.Thumb.color(), on and (1 shl Finger.Thumb.ordinal) != 0, p)
                     }
                     drawRoundRect(PalmColor, Offset(16f, 56f), Size(64f, 46f), CornerRadius(18f))
                 }

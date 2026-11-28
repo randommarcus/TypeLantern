@@ -24,8 +24,9 @@ import com.keyquest.tv.analytics.TestText
 import com.keyquest.tv.rememberContainer
 import com.keyquest.tv.typing.TypingMetrics
 import com.keyquest.tv.typing.UsQwertyLayout
+import com.keyquest.tv.ui.components.Art
 import com.keyquest.tv.ui.components.MenuCard
-import com.keyquest.tv.ui.components.ResultStats
+import com.keyquest.tv.ui.components.ResultLayout
 import com.keyquest.tv.ui.components.TvScaffold
 import com.keyquest.tv.ui.theme.Coral
 import com.keyquest.tv.ui.theme.Mint
@@ -54,7 +55,7 @@ fun TestsScreen(onStart: (Int) -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
-    TvScaffold(title = "Typing Tests", subtitle = "The timer starts on your first key") {
+    TvScaffold(title = "Typing Tests", subtitle = "The timer starts on your first key", art = Art.TESTS) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             durations.chunked(4).forEachIndexed { r, row ->
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -64,6 +65,7 @@ fun TestsScreen(onStart: (Int) -> Unit) {
                             title = "$minutes min",
                             subtitle = bests[testRefId(minutes)]?.let { "Best %.0f WPM".format(it) } ?: label,
                             accent = accents[i],
+                            art = if (bests[testRefId(minutes)] != null) Art.TROPHY else Art.TESTS,
                             onClick = { onStart(minutes) },
                             modifier = Modifier.weight(1f).fillMaxSize().let { if (i == 0) it.focusRequester(focus) else it },
                         )
@@ -106,19 +108,15 @@ private fun TestResult(
 ) {
     val primary = remember { FocusRequester() }
     LaunchedEffect(Unit) { primary.requestFocus() }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Time's up!", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
-        ResultStats(m)
-        Text(
-            text = if (tricky.isEmpty()) "No mistakes. Amazing!" else
-                "Tricky keys: " + tricky.joinToString("   ") { (c, n) -> "${if (c == ' ') "Space" else c.toString()} ($n)" },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Button(onClick = onRetry, modifier = Modifier.focusRequester(primary)) { Text("Try again") }
-            Button(onClick = onCertificate) { Text("My certificate") }
-            Button(onClick = onBack) { Text("Back") }
-        }
+    ResultLayout(
+        title = "Time's up!",
+        m = m,
+        celebrate = m.accuracy >= 90,
+        message = if (tricky.isEmpty()) "No mistakes. Amazing!" else
+            "Tricky keys: " + tricky.joinToString("   ") { (c, n) -> "${if (c == ' ') "Space" else c.toString()} ($n)" },
+    ) {
+        Button(onClick = onRetry, modifier = Modifier.focusRequester(primary)) { Text("Try again") }
+        Button(onClick = onCertificate) { Text("My certificate") }
+        Button(onClick = onBack) { Text("Back") }
     }
 }

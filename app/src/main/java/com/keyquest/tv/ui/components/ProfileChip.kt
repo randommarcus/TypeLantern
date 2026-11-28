@@ -41,11 +41,13 @@ fun ProfileChip(name: String, color: Color, onClick: () -> Unit, modifier: Modif
         ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+            modifier = Modifier.padding(start = 8.dp, end = 18.dp, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(16.dp).background(color, CircleShape))
+            Box(Modifier.size(36.dp).background(color.tinted(0.5f), CircleShape)) {
+                ArtIcon(Art.PERSON, Modifier.size(36.dp).padding(4.dp), tint = color)
+            }
             Text(name, style = MaterialTheme.typography.labelLarge)
         }
     }

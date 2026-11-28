@@ -1,5 +1,8 @@
 package com.keyquest.tv.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
@@ -34,7 +37,16 @@ fun AppNavHost(hasKeyboard: Boolean, modifier: Modifier = Modifier) {
     val nav = rememberNavController()
     val back: () -> Unit = { nav.popBackStack() }
 
-    NavHost(navController = nav, startDestination = Routes.HOME, modifier = modifier) {
+    // Short fades: the default 700 ms cross-fade composites two full screens per frame, which stutters on budget TVs.
+    NavHost(
+        navController = nav,
+        startDestination = Routes.HOME,
+        modifier = modifier,
+        enterTransition = { fadeIn(tween(160)) },
+        exitTransition = { fadeOut(tween(120)) },
+        popEnterTransition = { fadeIn(tween(160)) },
+        popExitTransition = { fadeOut(tween(120)) },
+    ) {
         composable(Routes.HOME) {
             HomeScreen(hasKeyboard = hasKeyboard, onNavigate = { nav.navigate(it) })
         }
@@ -84,7 +96,12 @@ fun AppNavHost(hasKeyboard: Boolean, modifier: Modifier = Modifier) {
         }
         composable(Routes.PROGRESS) { ProgressScreen(onCertificate = { nav.navigate(Routes.DIPLOMA) }) }
         composable(Routes.DIPLOMA) { DiplomaScreen() }
-        composable(Routes.GAMES) { GamesScreen(onPlay = { id, all -> nav.navigate(Routes.game(id, all)) }) }
+        composable(Routes.GAMES) {
+            GamesScreen(
+                onPlay = { id, all -> nav.navigate(Routes.game(id, all)) },
+                onLearn = { nav.navigate(Routes.LEARN) { popUpTo(Routes.GAMES) { inclusive = true } } },
+            )
+        }
         composable(Routes.GAME_PLAY) { e ->
             GamePlayScreen(gameId = e.arg("gameId"), allKeys = e.arg("all") == "true", hasKeyboard = hasKeyboard, onBack = back)
         }

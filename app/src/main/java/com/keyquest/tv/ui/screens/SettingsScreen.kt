@@ -21,16 +21,22 @@ import com.keyquest.tv.audio.Sfx
 import com.keyquest.tv.data.HintMode
 import com.keyquest.tv.rememberContainer
 import com.keyquest.tv.typing.UsQwertyLayout
+import androidx.compose.ui.graphics.Color
+import com.keyquest.tv.ui.components.Art
 import com.keyquest.tv.ui.components.MenuCard
 import com.keyquest.tv.ui.components.TvScaffold
 import com.keyquest.tv.ui.theme.Mint
+import com.keyquest.tv.ui.theme.Pink
 import com.keyquest.tv.ui.theme.Sky
+import com.keyquest.tv.ui.theme.Violet
 import com.keyquest.tv.ui.theme.Surface2
 
+private class HintOption(val mode: HintMode, val title: String, val sub: String, val accent: Color, val art: Art)
+
 private val hintOptions = listOf(
-    Triple(HintMode.IMMEDIATE, "Immediate", "Best for beginners"),
-    Triple(HintMode.DELAYED, "After 2 seconds", "Hint if you pause"),
-    Triple(HintMode.OFF, "Off", "For mastery"),
+    HintOption(HintMode.IMMEDIATE, "Always", "Best for beginners", Mint, Art.BULB),
+    HintOption(HintMode.DELAYED, "After 2 seconds", "Hint if you pause", Sky, Art.TESTS),
+    HintOption(HintMode.OFF, "Off", "For mastery", Violet, Art.CROWN),
 )
 
 @Composable
@@ -43,27 +49,29 @@ fun SettingsScreen(hasKeyboard: Boolean) {
     val initialFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { initialFocus.requestFocus() }
 
-    TvScaffold(title = "Settings", compact = true) {
+    TvScaffold(title = "Settings", compact = true, art = Art.SETTINGS) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Section("Key hint: when to highlight the next key and finger")
-            Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                hintOptions.forEach { (value, title, sub) ->
-                    val selected = value == mode
+            Row(Modifier.fillMaxWidth().height(124.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                hintOptions.forEach { o ->
+                    val selected = o.mode == mode
                     MenuCard(
-                        title = title,
-                        subtitle = if (selected) "Selected" else sub,
-                        accent = if (selected) Mint else Surface2,
-                        onClick = { settings.setHintMode(value) },
+                        title = o.title,
+                        subtitle = if (selected) "Selected" else o.sub,
+                        accent = o.accent,
+                        art = if (selected) Art.CHECK else o.art,
+                        onClick = { settings.setHintMode(o.mode) },
                         modifier = Modifier.weight(1f).let { if (selected) it.focusRequester(initialFocus) else it },
                         titleStyle = MaterialTheme.typography.titleLarge,
                     )
                 }
             }
             Section("Sound")
-            Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(Modifier.fillMaxWidth().height(124.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 MenuCard(
                     title = "Sound effects",
                     subtitle = if (soundOn) "On" else "Off",
+                    art = Art.SPEAKER,
                     accent = if (soundOn) Sky else Surface2,
                     onClick = {
                         settings.setSoundOn(!soundOn)
@@ -79,7 +87,8 @@ fun SettingsScreen(hasKeyboard: Boolean) {
                         clicksOn -> "On"
                         else -> "Off"
                     },
-                    accent = if (clicksOn && soundOn) Sky else Surface2,
+                    accent = if (clicksOn && soundOn) Pink else Surface2,
+                    art = Art.KEYBOARD,
                     onClick = {
                         settings.setClicksOn(!clicksOn)
                         container.sound.play(Sfx.CLICK)

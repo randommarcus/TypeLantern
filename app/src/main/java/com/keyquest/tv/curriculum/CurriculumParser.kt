@@ -13,7 +13,8 @@ object CurriculumParser {
         val courses = (0 until arr.length()).map { ci ->
             val c = arr.getJSONObject(ci)
             val cumulative = c.optBoolean("cumulative", false)
-            val acc = StringBuilder()
+            // "base": keys already learned in earlier courses. In the pool, but not weighted as new.
+            val acc = StringBuilder(c.optString("base", ""))
             val la = c.getJSONArray("lessons")
             val lessons = (0 until la.length()).map { li ->
                 val l = la.getJSONObject(li)
@@ -35,6 +36,7 @@ object CurriculumParser {
                     lines = lines,
                     lineCount = l.optInt("count", 4),
                     topWords = l.optInt("top", 0),
+                    tip = l.optString("tip", ""),
                 )
             }
             Course(
@@ -46,6 +48,7 @@ object CurriculumParser {
                 minAccuracy = c.optInt("minAccuracy", 90),
                 minWpm = c.optInt("minWpm", 0),
                 lessons = lessons,
+                icon = c.optString("icon", ""),
             )
         }
         return Curriculum(courses, wordsText.split(Regex("\\s+")).filter { it.isNotEmpty() })

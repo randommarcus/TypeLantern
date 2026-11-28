@@ -14,5 +14,7 @@ class MainActivity : ComponentActivity() {
                 KeyQuestApp()
             }
         }
+        // Compose paints a full-screen backdrop; dropping the window background saves a full-screen fill per frame.
+        window.setBackgroundDrawable(null)
     }
 }

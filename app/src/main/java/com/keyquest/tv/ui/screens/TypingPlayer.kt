@@ -14,7 +14,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import com.keyquest.tv.ui.components.Art
+import com.keyquest.tv.ui.components.InfoPill
+import com.keyquest.tv.ui.components.starPath
+import com.keyquest.tv.ui.components.tinted
+import com.keyquest.tv.ui.theme.Coral
+import com.keyquest.tv.ui.theme.Mint
+import com.keyquest.tv.ui.theme.Pink
+import com.keyquest.tv.ui.theme.Sky
+import com.keyquest.tv.ui.theme.Sunshine
+import com.keyquest.tv.ui.theme.Violet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -165,7 +185,7 @@ fun TypingPlayer(
         compact = true,
         trailing = {
             if (finished == null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!hasKeyboard) NoKeyboardChip()
                     LiveStats({ live }, if (timeLimitMs != null) ({ remainingMs }) else null)
                 }
@@ -213,7 +233,15 @@ fun TypingPlayer(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(GAP),
             ) {
-                TypingText(lines, position = { position }, errorFlash = { errorFlash })
+                ProgressTrack({
+                    if (timeLimitMs != null) 1f - remainingMs.toFloat() / timeLimitMs else position.toFloat() / text.length
+                })
+                TypingText(
+                    lines,
+                    position = { position },
+                    errorFlash = { errorFlash },
+                    modifier = Modifier.background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(20.dp)),
+                )
                 BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                     if (layout.unitsWide < 8f) {
                         KeypadArea(layout, highlight, maxHeight)
@@ -226,11 +254,11 @@ fun TypingPlayer(
     }
 }
 
-/** Fingers to light up: the key's finger plus the Shift finger, if any. */
-private fun fingersFor(layout: KeyboardLayout, t: KeyTarget?): Set<Finger> = when {
-    t == null -> emptySet()
-    t.shiftKeyId >= 0 -> setOf(layout.keys[t.keyId].finger, layout.keys[t.shiftKeyId].finger)
-    else -> setOf(layout.keys[t.keyId].finger)
+/** Fingers to light up (bitmask of [Finger.ordinal]): the key's finger plus the Shift finger, if any. Allocation-free. */
+private fun fingersFor(layout: KeyboardLayout, t: KeyTarget?): Int = when {
+    t == null -> 0
+    t.shiftKeyId >= 0 -> (1 shl layout.keys[t.keyId].finger.ordinal) or (1 shl layout.keys[t.shiftKeyId].finger.ordinal)
+    else -> 1 shl layout.keys[t.keyId].finger.ordinal
 }
 
 /**
@@ -280,16 +308,45 @@ private fun LiveStats(metrics: () -> TypingMetrics, remainingMs: (() -> Long)?) 
     val m = metrics()
     if (remainingMs != null) {
         val s = (remainingMs() + 999) / 1000
-        Text(
-            text = "%d:%02d".format(s / 60, s % 60),
-            style = MaterialTheme.typography.headlineMedium,
-            color = if (s <= 10) com.keyquest.tv.ui.theme.Coral else com.keyquest.tv.ui.theme.Sunshine,
-        )
+        InfoPill(Art.TESTS, "%d:%02d".format(s / 60, s % 60), if (s <= 10) Coral else Sunshine)
     }
-    Text(
-        text = "%.0f WPM  •  %.0f%%  •  %d %s".format(m.netWpm, m.accuracy, m.errors, if (m.errors == 1) "error" else "errors"),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    StatPill("%.0f".format(m.netWpm), "WPM", Sky)
+    StatPill("%.0f%%".format(m.accuracy), "right", Mint)
+    StatPill("${m.errors}", "oops", Coral)
+}
+
+@Composable
+private fun StatPill(value: String, label: String, color: Color) {
+    Row(
+        Modifier.background(color.tinted(0.66f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(value, style = MaterialTheme.typography.titleLarge, color = Color.White)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = color)
+    }
+}
+
+/** Lesson progress track with a star at the tip. Reads [fraction] in the draw phase only (no recomposition). */
+@Composable
+private fun ProgressTrack(fraction: () -> Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(18.dp)
+            .graphicsLayer()
+            .drawWithCache {
+                val h = 10.dp.toPx()
+                val top = (size.height - h) / 2f
+                val brush = Brush.horizontalGradient(listOf(Mint, Sky, Violet, Pink))
+                val star = Path()
+                onDrawBehind {
+                    drawRoundRect(Color.White.copy(alpha = 0.12f), Offset(0f, top), Size(size.width, h), CornerRadius(h / 2))
+                    val x = (size.width * fraction().coerceIn(0f, 1f)).coerceAtLeast(h)
+                    drawRoundRect(brush, Offset(0f, top), Size(x, h), CornerRadius(h / 2))
+                    drawPath(starPath(x, size.height / 2f, size.height * 0.55f, size.height * 0.24f, star), Sunshine)
+                }
+            },
     )
 }
 

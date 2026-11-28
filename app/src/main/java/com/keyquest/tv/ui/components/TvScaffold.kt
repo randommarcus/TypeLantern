@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,9 +17,10 @@ import androidx.tv.material3.Text
 import com.keyquest.tv.ui.theme.TvDimens
 
 /**
- * Standard screen frame: overscan-safe padding, title block, optional trailing header slot and banner,
- * content area. Every screen should be built on this so the safe zones are enforced in one place.
- * [compact] uses a smaller title and no subtitle, for screens that need the vertical space.
+ * Standard screen frame: overscan-safe padding, title block (with an optional illustration), optional trailing
+ * header slot and banner, content area. Every screen should be built on this so the safe zones are enforced in
+ * one place. [compact] uses a smaller title and no subtitle, for screens that need the vertical space.
+ * [header] replaces the title block entirely (Home uses it for the logo).
  */
 @Composable
 fun TvScaffold(
@@ -26,8 +28,10 @@ fun TvScaffold(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     compact: Boolean = false,
+    art: Art? = null,
     trailing: (@Composable () -> Unit)? = null,
     banner: (@Composable () -> Unit)? = null,
+    header: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -41,14 +45,22 @@ fun TvScaffold(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = title,
-                    style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                if (subtitle != null && !compact) {
-                    Text(text = subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (header != null) {
+                header()
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (art != null) ArtIcon(art, Modifier.size(if (compact) 40.dp else 60.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = title,
+                            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                        )
+                        if (subtitle != null && !compact) {
+                            Text(text = subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
             if (trailing != null) trailing()

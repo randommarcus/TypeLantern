@@ -35,7 +35,10 @@ import com.keyquest.tv.data.Totals
 import com.keyquest.tv.rememberContainer
 import com.keyquest.tv.typing.KeySpec
 import com.keyquest.tv.typing.UsQwertyLayout
+import com.keyquest.tv.ui.components.Art
+import com.keyquest.tv.ui.components.ArtIcon
 import com.keyquest.tv.ui.components.KeyboardVisualizer
+import com.keyquest.tv.ui.components.tinted
 import com.keyquest.tv.ui.components.LineChart
 import com.keyquest.tv.ui.components.TvScaffold
 import com.keyquest.tv.ui.theme.Coral
@@ -88,17 +91,18 @@ fun ProgressScreen(onCertificate: () -> Unit) {
     TvScaffold(
         title = "Progress" + (profile?.let { " • ${it.name}" } ?: ""),
         compact = true,
+        art = Art.PROGRESS,
         trailing = { Button(onClick = onCertificate, modifier = Modifier.focusRequester(focus)) { Text("My certificate") } },
     ) {
         val d = dash ?: return@TvScaffold
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth().height(84.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 val mod = Modifier.weight(1f).fillMaxSize()
-                StatTile(daysText(d.streak.current), "Current streak", Sunshine, mod)
-                StatTile(daysText(d.streak.best), "Best streak", Coral, mod)
-                StatTile(d.bestTest?.let { "%.0f WPM".format(it.netWpm) } ?: "-", "Best test", Mint, mod)
-                StatTile("${d.totals.totalMs / 60_000} min", "Practice time", Sky, mod)
-                StatTile("${d.totals.sessions}", "Sessions", Pink, mod)
+                StatTile(daysText(d.streak.current), "Streak", Coral, Art.FLAME, mod)
+                StatTile(daysText(d.streak.best), "Best streak", Sunshine, Art.STAR, mod)
+                StatTile(d.bestTest?.let { "%.0f WPM".format(it.netWpm) } ?: "-", "Best test", Mint, Art.TROPHY, mod)
+                StatTile("${d.totals.totalMs / 60_000} min", "Practice", Sky, Art.TESTS, mod)
+                StatTile("${d.totals.sessions}", "Sessions", Pink, Art.KEYBOARD, mod)
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -128,13 +132,17 @@ fun ProgressScreen(onCertificate: () -> Unit) {
 }
 
 @Composable
-private fun StatTile(value: String, label: String, accent: Color, modifier: Modifier) {
-    Column(
-        modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.Center,
+private fun StatTile(value: String, label: String, accent: Color, art: Art, modifier: Modifier) {
+    Row(
+        modifier.background(accent.tinted(0.62f), RoundedCornerShape(18.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(value, style = MaterialTheme.typography.titleLarge, color = accent)
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ArtIcon(art, Modifier.size(44.dp))
+        Column(verticalArrangement = Arrangement.Center) {
+            Text(value, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = accent, maxLines = 1)
+        }
     }
 }
 

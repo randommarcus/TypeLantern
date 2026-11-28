@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -40,6 +41,9 @@ private class KeyCell(
     val topLeft: Offset,
     val size: Size,
     val color: Color,
+    /** Unlit face and keycap edge: opaque tints (cheaper than alpha blending, and less muddy). */
+    val dim: Color,
+    val edge: Color,
     val label: TextLayoutResult,
     val labelPos: Offset,
     val bump: Boolean,
@@ -61,10 +65,12 @@ fun KeyboardVisualizer(
     Box(
         modifier = modifier
             .aspectRatio(layout.unitsWide / layout.rows.size)
+            .graphicsLayer() // own layer: a key change re-records only the keyboard
             .drawWithCache {
                 val u = size.width / layout.unitsWide
                 val gap = u * 0.06f
                 val corner = CornerRadius(u * 0.14f)
+                val edgeH = u * 0.05f
                 val big = TextStyle(fontSize = (u * 0.42f).toSp(), fontWeight = FontWeight.Bold)
                 val small = TextStyle(fontSize = (u * 0.24f).toSp(), fontWeight = FontWeight.Bold)
                 val cells = ArrayList<KeyCell>(layout.keys.size)
@@ -78,7 +84,8 @@ fun KeyboardVisualizer(
                             tl.x + (sz.width - lr.size.width) / 2f,
                             tl.y + (sz.height - lr.size.height) / 2f,
                         )
-                        cells += KeyCell(k.id, tl, sz, heat?.invoke(k) ?: k.finger.color(), lr, pos, k.homeBump)
+                        val col = heat?.invoke(k) ?: k.finger.color()
+                        cells += KeyCell(k.id, tl, sz, col, col.tinted(0.52f), col.tinted(0.75f), lr, pos, k.homeBump)
                         x += k.width
                     }
                 }
@@ -87,8 +94,14 @@ fun KeyboardVisualizer(
                     for (c in cells) {
                         val target = hl != null && (c.id == hl.keyId || c.id == hl.shiftKeyId)
                         val solid = target || heat != null
+                        // Keycap edge peeking out below the face (only the lower half, to keep overdraw low).
                         drawRoundRect(
-                            color = if (solid) c.color else c.color.copy(alpha = 0.26f),
+                            color = if (solid) c.color.tinted(0.35f) else c.edge,
+                            topLeft = Offset(c.topLeft.x, c.topLeft.y + c.size.height * 0.5f + edgeH),
+                            size = Size(c.size.width, c.size.height * 0.5f), cornerRadius = corner,
+                        )
+                        drawRoundRect(
+                            color = if (solid) c.color else c.dim,
                             topLeft = c.topLeft, size = c.size, cornerRadius = corner,
                         )
                         if (target) {

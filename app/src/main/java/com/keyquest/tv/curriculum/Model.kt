@@ -18,6 +18,8 @@ data class Lesson(
     val lineCount: Int,
     /** If > 0, only the N most frequent words are used. */
     val topWords: Int,
+    /** Coaching tip shown on the lesson's "get ready" card. */
+    val tip: String = "",
 )
 
 data class Course(
@@ -29,7 +31,14 @@ data class Course(
     val minAccuracy: Int,
     val minWpm: Int,
     val lessons: List<Lesson>,
+    /** Picture shown on the course card (see ui/components/Art). */
+    val icon: String = "",
 ) {
+    /** Part of the main learning journey (main keyboard). Numeric keypad is an optional extra. */
+    val inJourney: Boolean get() = layoutId == "us-qwerty"
+
+    fun passedCount(passed: (String) -> Boolean) = lessons.count { passed(it.id) }
+    fun isComplete(passed: (String) -> Boolean) = lessons.all { passed(it.id) }
     fun isPass(m: TypingMetrics) = m.accuracy >= minAccuracy && m.netWpm >= minWpm
 
     /** 0 = not passed, 1-3 stars by accuracy once the pass goal is met. */
@@ -46,4 +55,21 @@ data class Course(
 class Curriculum(val courses: List<Course>, val words: List<String>) {
     fun course(id: String): Course? = courses.firstOrNull { it.id == id }
     fun lesson(courseId: String, lessonId: String): Lesson? = course(courseId)?.lessons?.firstOrNull { it.id == lessonId }
+
+    /** The main journey, in order. Each course opens when the one before it is complete. */
+    val journey: List<Course> get() = courses.filter { it.inJourney }
+    val journeyLessonCount: Int get() = journey.sumOf { it.lessons.size }
+
+    fun journeyPassed(passed: (String) -> Boolean): Int = journey.sumOf { it.passedCount(passed) }
+
+    /** Games unlock once every journey lesson is passed (the numeric keypad course is optional). */
+    fun gamesUnlocked(passed: (String) -> Boolean): Boolean = journey.all { it.isComplete(passed) }
+
+    /** Journey courses open in order; courses outside the journey (keypad) are always open. */
+    fun isCourseOpen(course: Course, passed: (String) -> Boolean): Boolean {
+        if (!course.inJourney) return true
+        val j = journey
+        val i = j.indexOfFirst { it.id == course.id }
+        return i <= 0 || j[i - 1].isComplete(passed)
+    }
 }
