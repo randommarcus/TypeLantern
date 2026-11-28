@@ -58,7 +58,13 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 `local.properties` (gitignored) holds `sdk.dir`.
 
 ### ADB (live TV testing)
-Enable Developer options + ADB debugging (network) on the TV, then:
+Test TV: HiSmartTV A4 (Android 9, 1080p @ 320dpi). Its IP changes on every reboot and it asks to authorise this PC
+after each reboot (accept the prompt on screen). Find and connect automatically:
+```powershell
+.\scripts\tv-connect.ps1
+$env:ANDROID_SERIAL = "<ip>:5555"   # so gradle installDebug targets the TV, not the emulator
+```
+Manual:
 ```powershell
 adb connect <tv-ip>:5555
 .\gradlew.bat installDebug
