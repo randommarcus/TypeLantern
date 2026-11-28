@@ -50,13 +50,14 @@ fun MenuCard(
         ),
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
             Box(modifier = Modifier.size(18.dp).background(accent, CircleShape))
             Text(text = title, style = MaterialTheme.typography.headlineMedium)
             Text(
                 text = subtitle,
+                maxLines = 1,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

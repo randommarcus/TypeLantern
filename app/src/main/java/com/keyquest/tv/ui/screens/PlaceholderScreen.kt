@@ -27,7 +27,11 @@ fun PlaceholderScreen(
 
     TvScaffold(title = title) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(text = note, style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = note,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
             details.forEach {
                 Text(
                     text = it,

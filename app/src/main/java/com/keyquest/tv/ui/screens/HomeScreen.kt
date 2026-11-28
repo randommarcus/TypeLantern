@@ -26,12 +26,12 @@ import com.keyquest.tv.ui.theme.Violet
 private data class MenuEntry(val route: String, val title: String, val subtitle: String, val accent: Color)
 
 private val entries = listOf(
-    MenuEntry(Routes.LEARN, "Learn", "Step-by-step typing courses", Violet),
-    MenuEntry(Routes.REVIEW, "Smart Review", "Practise your trickiest keys", Mint),
-    MenuEntry(Routes.TESTS, "Typing Tests", "Measure your speed and accuracy", Sunshine),
-    MenuEntry(Routes.GAMES, "Games", "Sky Pop, Word Racer, Meteor Defense", Coral),
-    MenuEntry(Routes.PROGRESS, "Progress", "Charts, heatmap and streaks", Sky),
-    MenuEntry(Routes.SETTINGS, "Settings", "Hints, sound and keyboard", Pink),
+    MenuEntry(Routes.LEARN, "Learn", "Typing courses", Violet),
+    MenuEntry(Routes.REVIEW, "Smart Review", "Fix tricky keys", Mint),
+    MenuEntry(Routes.TESTS, "Typing Tests", "Speed and accuracy", Sunshine),
+    MenuEntry(Routes.GAMES, "Games", "Type to play", Coral),
+    MenuEntry(Routes.PROGRESS, "Progress", "Charts and streaks", Sky),
+    MenuEntry(Routes.SETTINGS, "Settings", "Hints, sound, keyboard", Pink),
 )
 
 @Composable
