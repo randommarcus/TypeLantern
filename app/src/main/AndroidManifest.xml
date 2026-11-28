@@ -10,6 +10,7 @@
         android:required="true" />
 
     <application
+        android:name=".KeyQuestApplication"
         android:allowBackup="true"
         android:banner="@drawable/tv_banner"
         android:icon="@drawable/ic_launcher"

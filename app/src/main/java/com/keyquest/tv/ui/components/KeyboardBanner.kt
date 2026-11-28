@@ -16,21 +16,25 @@ import com.keyquest.tv.ui.theme.Sunshine
 
 /**
  * Friendly, non-blocking hint shown when no physical keyboard is attached.
- * Deliberately not focusable so it never traps D-pad focus.
+ * Deliberately not focusable so it never traps D-pad focus. [compact] is a one-line version.
  */
 @Composable
-fun KeyboardBanner(modifier: Modifier = Modifier) {
+fun KeyboardBanner(modifier: Modifier = Modifier, compact: Boolean = false) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = if (compact) 8.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = "⌨", style = MaterialTheme.typography.headlineMedium, color = Sunshine)
         Text(
-            text = "No keyboard found. Connect a USB or Bluetooth keyboard to practise typing. You can still browse with your remote.",
+            text = if (compact) {
+                "No keyboard found. Connect a USB or Bluetooth keyboard to type."
+            } else {
+                "No keyboard found. Connect a USB or Bluetooth keyboard to practise typing. You can still browse with your remote."
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )

@@ -12,6 +12,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.keyquest.tv.rememberContainer
+import com.keyquest.tv.ui.components.ProfileChip
+import com.keyquest.tv.ui.theme.ProfilePalette
 import com.keyquest.tv.ui.components.KeyboardBanner
 import com.keyquest.tv.ui.components.MenuCard
 import com.keyquest.tv.ui.components.TvScaffold
@@ -42,9 +47,20 @@ fun HomeScreen(
     val firstCard = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstCard.requestFocus() }
 
+    val profile by rememberContainer().profiles.active.collectAsStateWithLifecycle()
+
     TvScaffold(
         title = "KeyQuest",
         subtitle = "Learn to type, one key at a time",
+        trailing = {
+            profile?.let {
+                ProfileChip(
+                    name = it.name,
+                    color = ProfilePalette[it.colorIndex % ProfilePalette.size],
+                    onClick = { onNavigate(Routes.PROFILES) },
+                )
+            }
+        },
         banner = if (hasKeyboard) null else ({ KeyboardBanner() }),
     ) {
         Column(

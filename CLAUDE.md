@@ -4,9 +4,10 @@ Offline-first educational typing tutor for Android TV / Google TV, driven by a U
 plus the 5-way D-pad remote. UI is 100% original (not a clone of any desktop product).
 
 ## Status
-Phase 1 (Foundation & Shell) complete. Roadmap:
+Phases 1-2 complete (verified on the real TV). Roadmap:
 1. Foundation & shell (done)
-2. Typing engine, WPM/accuracy/bigram calc, vector on-screen keyboard, Room schema for profiles & stats
+2. Typing engine, WPM/accuracy/bigram calc, vector on-screen keyboard, Room schema for profiles & stats (done;
+   Learn currently opens the "Typing Lab" demo drill, replaced by the course picker in Phase 3)
 3. JSON curriculum (6 courses), lesson progression, Smart/Custom Review
 4. Typing tests, analytics (heatmap, trends), QR diploma
 5. Three Canvas games + SoundPool audio
@@ -21,13 +22,18 @@ Room (Phase 2+). `minSdk 24`, `targetSdk 35`, `compileSdk 35`. Landscape only. D
 ## Package structure (`com.keyquest.tv`)
 ```
 MainActivity.kt          entry point, sets theme + KeyQuestApp
-input/                   PhysicalKeyboard detection; later: KeyEvent engine, layout abstraction (US QWERTY first)
+KeyQuestApplication.kt   AppContainer (hand-rolled DI: Room db, repositories); use rememberContainer() in Compose
+input/                   PhysicalKeyboard detection (ignores vendor virtual keyboards, see file)
+typing/                  PURE KOTLIN, unit-tested: TypingEngine (stop-on-error, WPM/KPM/accuracy/consistency,
+                         per-key + bigram latency in fixed arrays), KeyboardLayout interface, UsQwertyLayout, Finger
+data/                    Room: ProfileEntity, KeyStatEntity, BigramStatEntity, SessionEntity; DAOs; Repositories.kt
+                         (Settings, Profile, Stats). Schemas exported to app/schemas (commit them).
 ui/KeyQuestApp.kt        root: background, Esc-as-Back, nav host
-ui/theme/                Color, Type (TypingMono), Theme (+ TvDimens safe zones)
-ui/components/           TvScaffold, MenuCard, KeyboardBanner (reusable, stateless)
+ui/theme/                Color (finger + profile palettes), Type (TypingMono), Theme (+ TvDimens safe zones)
+ui/components/           TvScaffold, MenuCard, ProfileChip, KeyboardBanner, KeyboardVisualizer (Canvas), TypingText (Canvas)
 ui/navigation/           Routes, AppNavHost
-ui/screens/              one file per screen
-(planned) core/ typing/ data/ (Room) curriculum/ games/ audio/
+ui/screens/              Home, Practice (Typing Lab), Profiles, Settings (hint mode), Placeholder
+(planned) curriculum/ games/ audio/
 ```
 
 ## Conventions
@@ -40,6 +46,13 @@ ui/screens/              one file per screen
 - Back from `Routes.HOME` finishes the activity (returns to TV launcher). Never intercept Back at the root.
 - Sizes: text in sp, layout in dp. Verify at 720p, 1080p and 4K.
 - Conventional Commits (`feat:`, `fix:`, `chore:`), one commit per completed phase step.
+
+## Typing screen pattern
+Hot-path state (`position`, error flash, highlight) is read ONLY inside `drawWithCache`/`onDrawBehind` lambdas or
+`snapshotFlow`, so a keystroke redraws a Canvas but does not recompose screens. Live stats refresh at 2 Hz. Key input uses
+`KeyEvent.utf16CodePoint` + `nativeKeyEvent.eventTime` (so Shift/layout are handled by Android). Test without a keyboard:
+`adb shell input text 'asdf%sjkl;'` (`%s` = space; quote shell-special chars). Unit tests: `.\gradlew.bat testDebugUnitTest`.
+Room cannot use SQLite UPSERT on minSdk 24, so stats are merged read-modify-write inside `withTransaction`.
 
 ## Performance rules (budget TVs: 1-2 GB RAM)
 - No bitmap assets for UI; use vectors and `Canvas`.

@@ -7,6 +7,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.keyquest.tv.ui.screens.HomeScreen
 import com.keyquest.tv.ui.screens.PlaceholderScreen
+import com.keyquest.tv.ui.screens.PracticeScreen
+import com.keyquest.tv.ui.screens.ProfilesScreen
+import com.keyquest.tv.ui.screens.SettingsScreen
 
 /**
  * Back from [Routes.HOME] (the root) finishes the activity, returning to the Android TV launcher,
@@ -21,9 +24,10 @@ fun AppNavHost(hasKeyboard: Boolean, modifier: Modifier = Modifier) {
         composable(Routes.HOME) {
             HomeScreen(hasKeyboard = hasKeyboard, onNavigate = { nav.navigate(it) })
         }
-        composable(Routes.LEARN) {
-            PlaceholderScreen("Learn", "Courses arrive in Phase 3.", back)
-        }
+        // Phase 2: Learn opens the Typing Lab engine demo. Phase 3 replaces it with the course picker.
+        composable(Routes.LEARN) { PracticeScreen(hasKeyboard = hasKeyboard, onBack = back) }
+        composable(Routes.PROFILES) { ProfilesScreen() }
+        composable(Routes.SETTINGS) { SettingsScreen(hasKeyboard = hasKeyboard) }
         composable(Routes.REVIEW) {
             PlaceholderScreen("Smart Review", "Adaptive review arrives in Phase 3.", back)
         }
@@ -35,17 +39,6 @@ fun AppNavHost(hasKeyboard: Boolean, modifier: Modifier = Modifier) {
         }
         composable(Routes.PROGRESS) {
             PlaceholderScreen("Progress", "Analytics arrive in Phase 4.", back)
-        }
-        composable(Routes.SETTINGS) {
-            PlaceholderScreen(
-                title = "Settings",
-                note = "Full settings arrive in later phases.",
-                onBack = back,
-                details = listOf(
-                    "Keyboard: " + if (hasKeyboard) "physical keyboard connected" else "no physical keyboard detected",
-                    "Layout: US QWERTY",
-                ),
-            )
         }
     }
 }

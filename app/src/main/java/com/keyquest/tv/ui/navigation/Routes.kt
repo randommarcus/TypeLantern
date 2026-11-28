@@ -8,4 +8,5 @@ object Routes {
     const val GAMES = "games"
     const val PROGRESS = "progress"
     const val SETTINGS = "settings"
+    const val PROFILES = "profiles"
 }

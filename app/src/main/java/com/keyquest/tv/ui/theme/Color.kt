@@ -15,6 +15,9 @@ val Coral = Color(0xFFFF6B6B)
 val Sky = Color(0xFF4DB8FF)
 val Pink = Color(0xFFFF7ACC)
 
+/** Profile avatar colours; ProfileEntity.colorIndex indexes this (size must match ProfileRepository.PALETTE_SIZE). */
+val ProfilePalette = listOf(Violet, Mint, Sunshine, Coral, Sky, Pink)
+
 /** Finger-zone palette, reserved for the Phase 2 on-screen keyboard. */
 object FingerColors {
     val LeftPinky = Pink
