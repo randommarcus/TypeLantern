@@ -1,15 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PLACEHOLDER TV banner (TV-LB, 320x180). Replace with final artwork; see docs/ASSETS.md. -->
+<!-- TypeLantern TV banner (TV-LB, 320x180): glowing lantern + wordmark on the night sky. Vector, no bitmaps.
+     Letters are stroke paths (vector drawables cannot render text). See docs/ASSETS.md for the store PNG. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="320dp"
     android:height="180dp"
     android:viewportWidth="320"
     android:viewportHeight="180">
-    <path android:fillColor="#FF0F1220" android:pathData="M0,0h320v180h-320z" />
-    <!-- three keycaps -->
-    <path android:fillColor="#FF7C5CFF" android:pathData="M60,60h60a8,8 0 0 1 8,8v44a8,8 0 0 1 -8,8h-60a8,8 0 0 1 -8,-8v-44a8,8 0 0 1 8,-8z" />
-    <path android:fillColor="#FF2EE6A6" android:pathData="M130,60h60a8,8 0 0 1 8,8v44a8,8 0 0 1 -8,8h-60a8,8 0 0 1 -8,-8v-44a8,8 0 0 1 8,-8z" />
-    <path android:fillColor="#FFFFC857" android:pathData="M200,60h60a8,8 0 0 1 8,8v44a8,8 0 0 1 -8,8h-60a8,8 0 0 1 -8,-8v-44a8,8 0 0 1 8,-8z" />
-    <!-- underline bar -->
-    <path android:fillColor="#FF1A1F36" android:pathData="M52,138h216v8h-216z" />
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="180"
+                android:startColor="#FF0A0C27" android:centerColor="#FF0C0F2E" android:endColor="#FF1E1648" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#40FFFFFF" android:pathData="M40,22h2v2h-2z M150,16h2v2h-2z M222,30h2v2h-2z M290,18h2v2h-2z M260,150h2v2h-2z M120,160h2v2h-2z" />
+    <path android:fillColor="#FF16143A" android:pathData="M0,180V158Q60,146 120,156T240,152T320,150V180z" />
+    <group android:translateX="8" android:translateY="34" android:scaleX="1.12" android:scaleY="1.12">
+        <path android:pathData="M50,56m-50,0a50,50 0 1,0 100,0a50,50 0 1,0 -100,0">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="50" android:centerY="56" android:gradientRadius="50"
+                    android:startColor="#6BFFB13B" android:centerColor="#1FFFB13B" android:endColor="#00FFB13B" />
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#FF7A3B2E" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M40,12 A10,10 0 0 1 60,12" />
+        <path android:fillColor="#FF7A3B2E" android:pathData="M36,13h28a4,4 0 0 1 4,4v2a4,4 0 0 1 -4,4h-28a4,4 0 0 1 -4,-4v-2a4,4 0 0 1 4,-4z" />
+        <path android:fillColor="#FFFFB13B" android:pathData="M15,54a35,34 0 1,0 70,0a35,34 0 1,0 -70,0z" />
+        <path android:fillColor="#FFFFD98A" android:pathData="M27,54a23,26 0 1,0 46,0a23,26 0 1,0 -46,0z" />
+        <path android:strokeColor="#FFE8902A" android:strokeWidth="2.2" android:pathData="M39,54a11,34 0 1,0 22,0a11,34 0 1,0 -22,0z" />
+        <path android:fillColor="#FF7A3B2E" android:pathData="M38,85h24a4,4 0 0 1 4,4v1a4,4 0 0 1 -4,4h-24a4,4 0 0 1 -4,-4v-1a4,4 0 0 1 4,-4z" />
+        <path android:strokeColor="#FF7A3B2E" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M50,94V98" />
+        <path android:fillColor="#FFFF7A6B" android:pathData="M47.4,98a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0z" />
+    </group>
+    <group android:translateX="130" android:translateY="57" android:scaleX="0.9" android:scaleY="0.9">
+        <path android:strokeColor="#FFFFF6E6" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M0,0 h20 m-10,0 v30 M29,0 l10,14 l10,-14 m-10,14 v16 M58,0 m0,30 v-30 h11 a7.5,7.5 0 0 1 0,15 h-11 M87,0 m20,0 h-20 v30 h20 m-20,-15 h14 " />
+        <group android:translateY="42">
+            <path android:strokeColor="#FFFFB13B" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,0 v30 h20 M29,0 m0,30 l10,-30 l10,30 m-16.5,-10 h13 M58,0 m0,30 v-30 l20,30 v-30 M87,0 h20 m-10,0 v30 M116,0 m20,0 h-20 v30 h20 m-20,-15 h14 M145,0 m0,30 v-30 h11 a7.5,7.5 0 0 1 0,15 h-11 m9,0 l11,15 M174,0 m0,30 v-30 l20,30 v-30 " />
+        </group>
+    </group>
 </vector>

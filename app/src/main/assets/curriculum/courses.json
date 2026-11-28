@@ -100,7 +100,7 @@
         {"id": "ns-10", "title": "Math Time", "kind": "text", "tip": "Type some sums!",
           "lines": ["3 + 4 = 7", "(12 * 3) / 4 = 9", "50% of 80 is 40", "x^2 < 100 && y > 5"]},
         {"id": "ns-11", "title": "Web Characters", "kind": "text", "tip": "Email and web addresses.",
-          "lines": ["hello@mail.com", "www.example.org/page", "#kids @team user_name-7", "https://keyquest.app?id=42"]},
+          "lines": ["hello@mail.com", "www.example.org/page", "#kids @team user_name-7", "https://typelantern.app?id=42"]},
         {"id": "ns-12", "title": "Symbol Mix", "kind": "keys", "count": 5, "tip": "Every number and symbol. You're a keyboard master!"}
       ]
     },

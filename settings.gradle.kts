@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KeyQuest"
+rootProject.name = "TypeLantern"
 include(":app")

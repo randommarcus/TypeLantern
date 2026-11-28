@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Dark-first window theme; Compose draws everything else. -->
-    <style name="Theme.KeyQuest" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/kq_background</item>
-        <item name="android:colorBackground">@color/kq_background</item>
-        <item name="android:statusBarColor">@color/kq_background</item>
-        <item name="android:navigationBarColor">@color/kq_background</item>
+    <style name="Theme.TypeLantern" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tl_background</item>
+        <item name="android:colorBackground">@color/tl_background</item>
+        <item name="android:statusBarColor">@color/tl_background</item>
+        <item name="android:navigationBarColor">@color/tl_background</item>
     </style>
 </resources>

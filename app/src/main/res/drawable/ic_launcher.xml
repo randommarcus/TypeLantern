@@ -1,12 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PLACEHOLDER app icon (TV-LM, 160x160 xhdpi). Replace with final artwork; see docs/ASSETS.md. -->
+<!-- TypeLantern app icon (TV-LM): the lantern on the night sky. Vector, no bitmaps. See docs/ASSETS.md. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="80dp"
     android:height="80dp"
-    android:viewportWidth="80"
-    android:viewportHeight="80">
-    <path android:fillColor="#FF0F1220" android:pathData="M0,0h80v80h-80z" />
-    <path android:fillColor="#FF7C5CFF" android:pathData="M18,16h44a8,8 0 0 1 8,8v32a8,8 0 0 1 -8,8h-44a8,8 0 0 1 -8,-8v-32a8,8 0 0 1 8,-8z" />
-    <!-- stylised "K" -->
-    <path android:fillColor="#FFFFFFFF" android:pathData="M30,26h5v10l10,-10h6.5l-11,11l11.5,17h-6.5l-8.5,-13l-2,2v11h-5z" />
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:fillColor="#FF0C0F2E" android:pathData="M0,0h100v100h-100z" />
+    <group android:translateX="6" android:translateY="4" android:scaleX="0.88" android:scaleY="0.88">
+        <path android:pathData="M50,56m-50,0a50,50 0 1,0 100,0a50,50 0 1,0 -100,0">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="50" android:centerY="56" android:gradientRadius="50"
+                    android:startColor="#6BFFB13B" android:centerColor="#1FFFB13B" android:endColor="#00FFB13B" />
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#FF7A3B2E" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M40,12 A10,10 0 0 1 60,12" />
+        <path android:fillColor="#FF7A3B2E" android:pathData="M36,13h28a4,4 0 0 1 4,4v2a4,4 0 0 1 -4,4h-28a4,4 0 0 1 -4,-4v-2a4,4 0 0 1 4,-4z" />
+        <path android:fillColor="#FFFFB13B" android:pathData="M15,54a35,34 0 1,0 70,0a35,34 0 1,0 -70,0z" />
+        <path android:fillColor="#FFFFD98A" android:pathData="M27,54a23,26 0 1,0 46,0a23,26 0 1,0 -46,0z" />
+        <path android:strokeColor="#FFE8902A" android:strokeWidth="2.2" android:pathData="M39,54a11,34 0 1,0 22,0a11,34 0 1,0 -22,0z" />
+        <path android:fillColor="#FF7A3B2E" android:pathData="M38,85h24a4,4 0 0 1 4,4v1a4,4 0 0 1 -4,4h-24a4,4 0 0 1 -4,-4v-1a4,4 0 0 1 4,-4z" />
+        <path android:strokeColor="#FF7A3B2E" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M50,94V98" />
+        <path android:fillColor="#FFFF7A6B" android:pathData="M47.4,98a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0z" />
+    </group>
 </vector>

@@ -12,11 +12,11 @@ ksp {
 }
 
 android {
-    namespace = "com.keyquest.tv"
+    namespace = "com.typelantern.tv"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.keyquest.tv"
+        applicationId = "com.typelantern.tv"
         minSdk = 24          // keeps older Android TV boxes working (Play TV guideline: minSdk <= 31)
         targetSdk = 35       // Play requires >= 34 for Android TV
         versionCode = 1
@@ -81,7 +81,6 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.profileinstaller) // installs baseline profiles (ours + Compose's) on sideload too
-    implementation(libs.zxing.core) // QR encoding only (pure Java, no camera/native code)
     ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit)

@@ -10,13 +10,13 @@
         android:required="true" />
 
     <application
-        android:name=".KeyQuestApplication"
+        android:name=".TypeLanternApplication"
         android:allowBackup="true"
         android:banner="@drawable/tv_banner"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.KeyQuest">
+        android:theme="@style/Theme.TypeLantern">
 
         <activity
             android:name=".MainActivity"
