@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,6 +79,8 @@ fun TypingPlayer(
     lines: List<String>,
     layout: KeyboardLayout,
     hasKeyboard: Boolean,
+    /** Timed mode: the session ends this long after the first keystroke (typing tests). */
+    timeLimitMs: Long? = null,
     onSave: suspend (profileId: Long, startedAt: Long, metrics: TypingMetrics, engine: TypingEngine) -> Unit,
     result: @Composable (metrics: TypingMetrics, retry: () -> Unit) -> Unit,
 ) {
@@ -96,7 +99,29 @@ fun TypingPlayer(
     var hintVisible by remember(lines, round) { mutableStateOf(false) }
     var live by remember(lines, round) { mutableStateOf(TypingMetrics.EMPTY) }
     var finished by remember(lines, round) { mutableStateOf<TypingMetrics?>(null) }
+    var remainingMs by remember(lines, round) { mutableLongStateOf(timeLimitMs ?: 0L) }
     val focus = remember { FocusRequester() }
+    val finish: (TypingMetrics) -> Unit = { m ->
+        if (finished == null) {
+            finished = m
+            profile?.let { p -> scope.launch { onSave(p.id, startedAt, m, engine) } }
+        }
+    }
+
+    // Timed mode: the clock starts on the first keystroke and the result is measured exactly at the limit.
+    if (timeLimitMs != null) {
+        LaunchedEffect(lines, round) {
+            while (isActive && finished == null) {
+                val s = engine.startMs
+                if (s >= 0) {
+                    val left = timeLimitMs - (SystemClock.uptimeMillis() - s)
+                    remainingMs = left.coerceAtLeast(0L)
+                    if (left <= 0L) finish(engine.metrics(s + timeLimitMs))
+                }
+                delay(200)
+            }
+        }
+    }
 
     LaunchedEffect(lines, round, finished) { if (finished == null) focus.requestFocus() }
 
@@ -138,7 +163,7 @@ fun TypingPlayer(
             if (finished == null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!hasKeyboard) NoKeyboardChip()
-                    LiveStats { live }
+                    LiveStats({ live }, if (timeLimitMs != null) ({ remainingMs }) else null)
                 }
             }
         },
@@ -167,9 +192,7 @@ fun TypingPlayer(
                             KeyResult.WRONG -> errorTick++
                             KeyResult.COMPLETE -> {
                                 position = engine.position
-                                val m = engine.metrics(now)
-                                finished = m
-                                profile?.let { p -> scope.launch { onSave(p.id, startedAt, m, engine) } }
+                                finish(engine.metrics(now))
                             }
                             KeyResult.IGNORED -> Unit
                         }
@@ -242,8 +265,16 @@ private fun KeypadArea(layout: KeyboardLayout, highlight: () -> KeyTarget?, maxH
 }
 
 @Composable
-private fun LiveStats(metrics: () -> TypingMetrics) {
+private fun LiveStats(metrics: () -> TypingMetrics, remainingMs: (() -> Long)?) {
     val m = metrics()
+    if (remainingMs != null) {
+        val s = (remainingMs() + 999) / 1000
+        Text(
+            text = "%d:%02d".format(s / 60, s % 60),
+            style = MaterialTheme.typography.headlineMedium,
+            color = if (s <= 10) com.keyquest.tv.ui.theme.Coral else com.keyquest.tv.ui.theme.Sunshine,
+        )
+    }
     Text(
         text = "%.0f WPM  •  %.0f%%  •  %d %s".format(m.netWpm, m.accuracy, m.errors, if (m.errors == 1) "error" else "errors"),
         style = MaterialTheme.typography.bodyLarge,

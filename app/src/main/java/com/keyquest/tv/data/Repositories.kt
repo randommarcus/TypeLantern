@@ -2,6 +2,9 @@ package com.keyquest.tv.data
 
 import android.content.SharedPreferences
 import androidx.room.withTransaction
+import com.keyquest.tv.analytics.Streak
+import com.keyquest.tv.analytics.Streaks
+import java.util.TimeZone
 import com.keyquest.tv.typing.BigramDelta
 import com.keyquest.tv.curriculum.KeyPerf
 import com.keyquest.tv.curriculum.PairPerf
@@ -151,4 +154,16 @@ class StatsRepository(private val db: KeyQuestDatabase) {
     }
 
     fun recentSessions(profileId: Long, limit: Int = 30) = dao.recentSessions(profileId, limit)
+
+    suspend fun recent(profileId: Long, limit: Int = 20) = dao.recent(profileId, limit)
+    suspend fun totals(profileId: Long) = dao.totals(profileId)
+    suspend fun bestTest(profileId: Long, minAccuracy: Float = 0f) = dao.bestTest(profileId, minAccuracy)
+    suspend fun bestByRef(profileId: Long, kind: String) = dao.bestByRef(profileId, kind)
+
+    /** Current and best daily practice streak, in the device's time zone. */
+    suspend fun streak(profileId: Long): Streak {
+        val now = System.currentTimeMillis()
+        val offset = TimeZone.getDefault().getOffset(now).toLong()
+        return Streaks.compute(dao.practiceDays(profileId, offset), (now + offset) / 86_400_000L)
+    }
 }

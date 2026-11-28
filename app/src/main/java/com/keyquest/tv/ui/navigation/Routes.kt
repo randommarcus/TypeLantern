@@ -14,6 +14,10 @@ object Routes {
     const val LESSON = "lesson/{courseId}/{lessonId}"
     const val REVIEW_PICK = "review/custom"
     const val REVIEW_PLAY = "review/play/{mode}/{keys}"
+    const val TEST_PLAY = "test/{minutes}"
+    const val DIPLOMA = "diploma"
+
+    fun test(minutes: Int) = "test/$minutes"
 
     fun course(id: String) = "course/$id"
     fun lesson(courseId: String, lessonId: String) = "lesson/$courseId/$lessonId"

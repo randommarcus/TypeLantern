@@ -16,7 +16,8 @@ fun ResultStats(m: TypingMetrics) {
         Stat("Gross WPM", "%.0f".format(m.grossWpm))
         Stat("KPM", "%.0f".format(m.kpm))
         Stat("Accuracy", "%.0f%%".format(m.accuracy))
-        Stat("Consistency", "%.0f%%".format(m.consistency))
+        // Consistency needs a few correct keystrokes to mean anything.
+        Stat("Consistency", if (m.typed - m.errors >= 3) "%.0f%%".format(m.consistency) else "-")
         Stat("Errors", "${m.errors}")
     }
 }

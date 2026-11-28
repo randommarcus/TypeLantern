@@ -4,11 +4,11 @@ Offline-first educational typing tutor for Android TV / Google TV, driven by a U
 plus the 5-way D-pad remote. UI is 100% original (not a clone of any desktop product).
 
 ## Status
-Phases 1-3 complete (verified on the real TV). Roadmap:
+Phases 1-4 complete (verified on the real TV). Roadmap:
 1. Foundation & shell (done)
 2. Typing engine, WPM/accuracy/bigram calc, vector on-screen keyboard, Room schema for profiles & stats (done)
 3. JSON curriculum (6 courses), lesson progression, Smart/Custom Review (done)
-4. Typing tests, analytics (heatmap, trends), QR diploma
+4. Typing tests, analytics (heatmap, trends), QR diploma (done)
 5. Three Canvas games + SoundPool audio
 6. Profiling, R8 rules, signing template, Play TV quality audit
 
@@ -29,7 +29,9 @@ data/                    Room: ProfileEntity, KeyStatEntity, BigramStatEntity, S
                          (Settings, Profile, Stats). Schemas exported to app/schemas (commit them).
 curriculum/              PURE KOTLIN (+org.json parser), unit-tested: Model (Course/Lesson/pass+stars rules), CurriculumParser,
                          DrillGenerator (lines <= 30 chars from a pool), ReviewGenerator (weak keys / slow pairs)
+analytics/               PURE KOTLIN, unit-tested: Streaks, Milestones (certificate levels), qrPayload, TestText (test text)
 assets/curriculum/       courses.json (6 courses, see "Authoring lessons") + words.txt (frequency-ordered, a-z only)
+                         + passages.txt (typing-test passages, blank-line separated, plain ASCII only)
 ui/KeyQuestApp.kt        root: background, Esc-as-Back, nav host
 ui/theme/                Color (finger + profile palettes), Type (TypingMono), Theme (+ TvDimens safe zones)
 ui/components/           TvScaffold, MenuCard, ProfileChip, KeyboardBanner, KeyboardVisualizer (Canvas), TypingText (Canvas)
@@ -57,6 +59,12 @@ Course `layout` is `us-qwerty` (default) or `numpad`; `minAccuracy`/`minWpm` set
 by accuracy: 1 pass, 2 >=95, 3 >=98). Lesson ids are the progress keys in Room: never rename or reorder shipped ids.
 `CurriculumTest` validates the real file (pool compliance, typable chars, line length, enough words): run it after edits.
 A lesson unlocks when the previous lesson in its course is passed. Schema changes need a Room `Migration` (see MIGRATION_1_2).
+
+## Tests, progress, certificate
+`TypingPlayer(timeLimitMs = ...)` runs a timed session (clock starts on the first key; result measured exactly at the
+limit). Sessions are stored with kind `lesson` / `review` / `test` (refId `"5m"` etc.). Progress screen = stat tiles,
+`LineChart`s, and `KeyboardVisualizer(heat = ...)` as an accuracy heatmap (>= 5 attempts per key). Certificate levels
+need a test at >= 90% accuracy. The QR code (zxing core, drawn as vectors) holds plain text, so phones read it offline.
 
 ## Typing screen pattern
 Hot-path state (`position`, error flash, highlight) is read ONLY inside `drawWithCache`/`onDrawBehind` lambdas or

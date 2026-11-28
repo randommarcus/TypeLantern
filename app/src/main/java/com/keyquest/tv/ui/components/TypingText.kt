@@ -43,10 +43,15 @@ fun TypingText(
     }
     val lineIdx by remember(starts) {
         derivedStateOf {
+            // Binary search: timed tests can have well over a thousand lines.
             val p = position()
-            var i = starts.lastIndex
-            while (i > 0 && starts[i] > p) i--
-            i
+            var lo = 0
+            var hi = starts.lastIndex
+            while (lo < hi) {
+                val mid = (lo + hi + 1) ushr 1
+                if (starts[mid] <= p) lo = mid else hi = mid - 1
+            }
+            lo
         }
     }
     val line = lines[lineIdx]

@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.room.Room
+import com.keyquest.tv.analytics.TestText
 import com.keyquest.tv.curriculum.Curriculum
 import com.keyquest.tv.curriculum.CurriculumParser
 import com.keyquest.tv.data.KeyQuestDatabase
@@ -32,6 +33,11 @@ class AppContainer(context: Context) {
 
     /** Course JSON + word list, parsed once (small: a few KB). */
     val curriculum: Curriculum by lazy { CurriculumParser.load(context) }
+
+    /** Typing-test passages (assets/curriculum/passages.txt, blank-line separated). */
+    val passages: List<String> by lazy {
+        TestText.passages(context.assets.open("curriculum/passages.txt").bufferedReader().use { it.readText() })
+    }
 }
 
 class KeyQuestApplication : Application() {

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.keyquest.tv.typing.Finger
+import com.keyquest.tv.typing.KeySpec
 import com.keyquest.tv.typing.KeyTarget
 import com.keyquest.tv.typing.KeyboardLayout
 import com.keyquest.tv.ui.theme.Background
@@ -53,6 +54,8 @@ fun KeyboardVisualizer(
     layout: KeyboardLayout,
     highlight: () -> KeyTarget?,
     modifier: Modifier = Modifier,
+    /** Heatmap mode: a solid fill per key instead of the finger zones (e.g. accuracy colours). */
+    heat: ((KeySpec) -> Color)? = null,
 ) {
     val measurer = rememberTextMeasurer()
     Box(
@@ -75,7 +78,7 @@ fun KeyboardVisualizer(
                             tl.x + (sz.width - lr.size.width) / 2f,
                             tl.y + (sz.height - lr.size.height) / 2f,
                         )
-                        cells += KeyCell(k.id, tl, sz, k.finger.color(), lr, pos, k.homeBump)
+                        cells += KeyCell(k.id, tl, sz, heat?.invoke(k) ?: k.finger.color(), lr, pos, k.homeBump)
                         x += k.width
                     }
                 }
@@ -83,8 +86,9 @@ fun KeyboardVisualizer(
                     val hl = highlight()
                     for (c in cells) {
                         val target = hl != null && (c.id == hl.keyId || c.id == hl.shiftKeyId)
+                        val solid = target || heat != null
                         drawRoundRect(
-                            color = if (target) c.color else c.color.copy(alpha = 0.26f),
+                            color = if (solid) c.color else c.color.copy(alpha = 0.26f),
                             topLeft = c.topLeft, size = c.size, cornerRadius = corner,
                         )
                         if (target) {
@@ -101,7 +105,7 @@ fun KeyboardVisualizer(
                                 cornerRadius = CornerRadius(u * 0.03f),
                             )
                         }
-                        drawText(c.label, color = if (target) Background else OnBackground, topLeft = c.labelPos)
+                        drawText(c.label, color = if (solid) Background else OnBackground, topLeft = c.labelPos)
                     }
                 }
             },

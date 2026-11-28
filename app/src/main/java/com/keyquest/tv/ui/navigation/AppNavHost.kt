@@ -7,6 +7,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.keyquest.tv.ui.screens.CustomReviewPickerScreen
+import com.keyquest.tv.ui.screens.DiplomaScreen
+import com.keyquest.tv.ui.screens.ProgressScreen
+import com.keyquest.tv.ui.screens.TestPlayScreen
+import com.keyquest.tv.ui.screens.TestsScreen
 import com.keyquest.tv.ui.screens.HomeScreen
 import com.keyquest.tv.ui.screens.LearnScreen
 import com.keyquest.tv.ui.screens.LessonListScreen
@@ -67,14 +71,19 @@ fun AppNavHost(hasKeyboard: Boolean, modifier: Modifier = Modifier) {
         }
         composable(Routes.PROFILES) { ProfilesScreen() }
         composable(Routes.SETTINGS) { SettingsScreen(hasKeyboard = hasKeyboard) }
-        composable(Routes.TESTS) {
-            PlaceholderScreen("Typing Tests", "Timed tests arrive in Phase 4.", back)
+        composable(Routes.TESTS) { TestsScreen(onStart = { nav.navigate(Routes.test(it)) }) }
+        composable(Routes.TEST_PLAY) { e ->
+            TestPlayScreen(
+                minutes = e.arg("minutes").toIntOrNull() ?: 1,
+                hasKeyboard = hasKeyboard,
+                onCertificate = { nav.navigate(Routes.DIPLOMA) },
+                onBack = back,
+            )
         }
+        composable(Routes.PROGRESS) { ProgressScreen(onCertificate = { nav.navigate(Routes.DIPLOMA) }) }
+        composable(Routes.DIPLOMA) { DiplomaScreen() }
         composable(Routes.GAMES) {
             PlaceholderScreen("Games", "Typing games arrive in Phase 5.", back)
-        }
-        composable(Routes.PROGRESS) {
-            PlaceholderScreen("Progress", "Analytics arrive in Phase 4.", back)
         }
     }
 }
