@@ -5,13 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +35,8 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
@@ -45,9 +49,11 @@ import com.keyquest.tv.typing.KeyTarget
 import com.keyquest.tv.typing.KeyboardLayout
 import com.keyquest.tv.typing.TypingEngine
 import com.keyquest.tv.typing.TypingMetrics
+import com.keyquest.tv.ui.components.HAND_ASPECT
 import com.keyquest.tv.ui.components.HandGuide
-import com.keyquest.tv.ui.components.KeyboardBanner
 import com.keyquest.tv.ui.components.KeyboardVisualizer
+import com.keyquest.tv.ui.components.NoKeyboardChip
+import com.keyquest.tv.ui.components.TYPING_LINE_HEIGHT
 import com.keyquest.tv.ui.components.TvScaffold
 import com.keyquest.tv.ui.components.TypingText
 import com.keyquest.tv.ui.components.color
@@ -55,6 +61,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
+private val GAP = 10.dp
+private val MIN_HANDS = 128.dp
+private val MAX_HANDS = 170.dp
 
 /**
  * One typing session over [lines] (joined by spaces into the engine target). Shared by lessons and reviews.
@@ -124,15 +134,25 @@ fun TypingPlayer(
     TvScaffold(
         title = title,
         compact = true,
-        trailing = { if (finished == null) LiveStats { live } },
-        banner = if (hasKeyboard) null else ({ KeyboardBanner(compact = true) }),
+        trailing = {
+            if (finished == null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!hasKeyboard) NoKeyboardChip()
+                    LiveStats { live }
+                }
+            }
+        },
     ) {
         val done = finished
         if (done != null) {
             result(done) { round++ }
         } else {
+            val highlight: () -> KeyTarget? = {
+                if (hintVisible) text.getOrNull(position)?.let(layout::locate) else null
+            }
             Column(
                 modifier = Modifier
+                    .fillMaxSize()
                     .focusRequester(focus)
                     .onPreviewKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown || e.isCtrlPressed || e.isAltPressed || e.isMetaPressed) {
@@ -157,39 +177,66 @@ fun TypingPlayer(
                     }
                     .focusable(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(GAP),
             ) {
                 TypingText(lines, position = { position }, errorFlash = { errorFlash })
-                val highlight: () -> KeyTarget? = {
-                    if (hintVisible) text.getOrNull(position)?.let(layout::locate) else null
-                }
-                // Fingers to light up: the key's finger plus the Shift finger, if any.
-                val fingers: () -> Set<Finger> = {
-                    val t = highlight()
-                    when {
-                        t == null -> emptySet()
-                        t.shiftKeyId >= 0 -> setOf(layout.keys[t.keyId].finger, layout.keys[t.shiftKeyId].finger)
-                        else -> setOf(layout.keys[t.keyId].finger)
+                BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                    if (layout.unitsWide < 8f) {
+                        KeypadArea(layout, highlight, maxHeight)
+                    } else {
+                        KeyboardArea(layout, highlight, maxWidth, maxHeight)
                     }
                 }
-                val keypad = layout.unitsWide < 8f
-                // On the keypad only the right hand types, so its thumb (key 0) is the only one to light.
-                val leftFingers: () -> Set<Finger> = { if (keypad) emptySet() else fingers() }
-                val handModifier = Modifier.heightIn(max = 215.dp).aspectRatio(100f / 120f)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        HandGuide(isLeft = true, active = leftFingers, modifier = handModifier)
-                    }
-                    KeyboardVisualizer(layout, highlight, Modifier.fillMaxWidth(if (keypad) 0.26f else 0.64f))
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        HandGuide(isLeft = false, active = fingers, modifier = handModifier)
-                    }
-                }
-                FingerHint(layout, target = { if (hintVisible) text.getOrNull(position) else null })
             }
+        }
+    }
+}
+
+/** Fingers to light up: the key's finger plus the Shift finger, if any. */
+private fun fingersFor(layout: KeyboardLayout, t: KeyTarget?): Set<Finger> = when {
+    t == null -> emptySet()
+    t.shiftKeyId >= 0 -> setOf(layout.keys[t.keyId].finger, layout.keys[t.shiftKeyId].finger)
+    else -> setOf(layout.keys[t.keyId].finger)
+}
+
+/**
+ * Full keyboard as large as the space allows, with hands below its left and right halves (where real hands rest)
+ * and the finger caption between them. The hand row is tucked up by one key row into the empty space either side
+ * of the space bar, so hands get more height and the keyboard can be wider. Keyboard and hand row share one width
+ * so their edges line up.
+ */
+@Composable
+private fun KeyboardArea(layout: KeyboardLayout, highlight: () -> KeyTarget?, maxW: Dp, maxH: Dp) {
+    val rows = layout.rows.size
+    // Visible height per unit width once the bottom key row is shared with the hands.
+    val stackedRatio = (rows - 1) / layout.unitsWide
+    val kbW = minOf(maxW * 0.84f, (maxH - GAP - MIN_HANDS) / stackedRatio)
+    val unit = kbW / layout.unitsWide
+    val kbH = unit * rows
+    val handH = (maxH - GAP - kbH + unit).coerceIn(MIN_HANDS, MAX_HANDS)
+    val fingers = { fingersFor(layout, highlight()) }
+
+    Box(Modifier.width(kbW).height(kbH - unit + GAP + handH)) {
+        KeyboardVisualizer(layout, highlight, Modifier.width(kbW).align(Alignment.TopCenter))
+        Row(Modifier.fillMaxWidth().height(handH).align(Alignment.BottomCenter), verticalAlignment = Alignment.Bottom) {
+            HandGuide(isLeft = true, active = fingers, modifier = Modifier.height(handH).aspectRatio(HAND_ASPECT))
+            // Bottom-aligned so the caption stays clear of the space bar above it.
+            FingerHint(layout, highlight, Modifier.weight(1f).height(handH - unit), bottom = true)
+            HandGuide(isLeft = false, active = fingers, modifier = Modifier.height(handH).aspectRatio(HAND_ASPECT))
+        }
+    }
+}
+
+/** Keypad lessons are one-handed: keypad with the right hand beside it, caption under the hand. */
+@Composable
+private fun KeypadArea(layout: KeyboardLayout, highlight: () -> KeyTarget?, maxH: Dp) {
+    val padSize = maxH.coerceAtMost(300.dp)
+    val fingers = { fingersFor(layout, highlight()) }
+    Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
+        KeyboardVisualizer(layout, highlight, Modifier.width(padSize * (layout.unitsWide / layout.rows.size)))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(GAP)) {
+            HandGuide(isLeft = false, active = fingers, modifier = Modifier.height(padSize * 0.7f).aspectRatio(HAND_ASPECT))
+            FingerHint(layout, highlight, Modifier.width(padSize))
         }
     }
 }
@@ -198,29 +245,36 @@ fun TypingPlayer(
 private fun LiveStats(metrics: () -> TypingMetrics) {
     val m = metrics()
     Text(
-        text = "%.0f WPM   %.0f%% accuracy   %d errors".format(m.netWpm, m.accuracy, m.errors),
+        text = "%.0f WPM  •  %.0f%%  •  %d %s".format(m.netWpm, m.accuracy, m.errors, if (m.errors == 1) "error" else "errors"),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
 @Composable
-private fun FingerHint(layout: KeyboardLayout, target: () -> Char?) {
-    val t = target()?.let(layout::locate)
-    Row(
-        modifier = Modifier.fillMaxWidth(0.8f).height(28.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+private fun FingerHint(layout: KeyboardLayout, highlight: () -> KeyTarget?, modifier: Modifier = Modifier, bottom: Boolean = false) {
+    val t = highlight()
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, if (bottom) Alignment.Bottom else Alignment.Top),
     ) {
         if (t != null) {
-            val key = layout.keys[t.keyId]
-            Box(Modifier.size(14.dp).background(key.finger.color(), CircleShape))
-            val text = if (t.shiftKeyId >= 0) {
-                "  Hold Shift with your ${layout.keys[t.shiftKeyId].finger.displayName}, press with your ${key.finger.displayName}"
-            } else {
-                "  Use your ${key.finger.displayName}"
-            }
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (t.shiftKeyId >= 0) HintLine(layout.keys[t.shiftKeyId].finger, "Shift")
+            HintLine(layout.keys[t.keyId].finger, null)
         }
+    }
+}
+
+@Composable
+private fun HintLine(finger: Finger, what: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(16.dp).background(finger.color(), CircleShape))
+        Text(
+            text = (what?.let { "$it: " } ?: "") + finger.displayName.replaceFirstChar { it.uppercaseChar() },
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }

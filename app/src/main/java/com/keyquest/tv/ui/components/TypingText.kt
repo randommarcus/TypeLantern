@@ -21,6 +21,8 @@ import com.keyquest.tv.ui.theme.OnBackground
 import com.keyquest.tv.ui.theme.TypingMono
 import com.keyquest.tv.ui.theme.Violet
 
+val TYPING_LINE_HEIGHT = 68.dp
+
 /**
  * Shows the line of the drill that contains the cursor, in monospace. [lines] are joined by single spaces
  * to form the engine target. [position] and [errorFlash] are read in the draw phase only, so keystrokes redraw
@@ -54,7 +56,7 @@ fun TypingText(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(80.dp)
+            .height(TYPING_LINE_HEIGHT)
             .drawWithCache {
                 val glyphs = line.map { measurer.measure(it.toString(), TypingMono) }
                 val ref = measurer.measure("M", TypingMono)

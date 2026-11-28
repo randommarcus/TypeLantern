@@ -30,12 +30,16 @@ import kotlin.math.sin
 
 private val PalmColor = Color(0xFF3A4170)
 
-// Geometry in a 100 x 120 unit box, drawn as a LEFT hand seen from above (palm down, fingers up).
-// The right hand is the same drawing mirrored, so slot 0 is always the outer (pinky) finger.
+/** Width / height of the hand drawing. Size hands with `Modifier.aspectRatio(HAND_ASPECT)`. */
+const val HAND_ASPECT = 100f / 104f
+
+// Geometry in a 100 x 104 unit box, drawn as a LEFT hand seen from above (palm down, fingers up). The top
+// 12 units are headroom for the bouncing tap dot. The right hand is the same drawing mirrored, so slot 0 is
+// always the outer (pinky) finger.
 private val slotX = floatArrayOf(26f, 40.5f, 55f, 69.5f)
-private val slotTop = floatArrayOf(36f, 20f, 12f, 20f)
+private val slotTop = floatArrayOf(34f, 20f, 14f, 20f)
 private const val FINGER_W = 13.5f
-private const val FINGER_BOTTOM = 80f
+private const val FINGER_BOTTOM = 72f
 
 private val leftSlots = listOf(Finger.LeftPinky, Finger.LeftRing, Finger.LeftMiddle, Finger.LeftIndex)
 private val rightSlots = listOf(Finger.RightPinky, Finger.RightRing, Finger.RightMiddle, Finger.RightIndex)
@@ -58,9 +62,9 @@ fun HandGuide(isLeft: Boolean, active: () -> Set<Finger>, modifier: Modifier = M
 
     Box(
         modifier = modifier.drawWithCache {
-            val s = min(size.width / 100f, size.height / 120f)
+            val s = min(size.width / 100f, size.height / 104f)
             val ox = (size.width - 100f * s) / 2f
-            val oy = (size.height - 120f * s) / 2f
+            val oy = (size.height - 104f * s) / 2f
             val label = measurer.measure(
                 if (isLeft) "Left" else "Right",
                 TextStyle(fontSize = (11f * s).toSp(), fontWeight = FontWeight.Bold),
@@ -77,17 +81,17 @@ fun HandGuide(isLeft: Boolean, active: () -> Set<Finger>, modifier: Modifier = M
                         drawFinger(slotX[i], slotTop[i], FINGER_W, FINGER_BOTTOM, f.color(), f in on, p)
                     }
                     // Thumb: tucked under the palm, angled towards the keyboard's space bar.
-                    rotate(28f, pivot = Offset(78f, 100f)) {
-                        drawFinger(78f, 66f, 15f, 100f, Finger.Thumb.color(), Finger.Thumb in on, p)
+                    rotate(28f, pivot = Offset(78f, 94f)) {
+                        drawFinger(78f, 62f, 15f, 94f, Finger.Thumb.color(), Finger.Thumb in on, p)
                     }
-                    drawRoundRect(PalmColor, Offset(16f, 62f), Size(64f, 50f), CornerRadius(18f))
+                    drawRoundRect(PalmColor, Offset(16f, 56f), Size(64f, 46f), CornerRadius(18f))
                 }
                 drawText(
                     label,
                     color = OnSurfaceMuted,
                     topLeft = Offset(
                         ox + (if (isLeft) 48f else 52f) * s - label.size.width / 2f,
-                        oy + 88f * s - label.size.height / 2f,
+                        oy + 80f * s - label.size.height / 2f,
                     ),
                 )
             }
