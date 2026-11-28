@@ -1,0 +1,38 @@
+package com.keyquest.tv.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.keyquest.tv.ui.theme.Sunshine
+
+/**
+ * Friendly, non-blocking hint shown when no physical keyboard is attached.
+ * Deliberately not focusable so it never traps D-pad focus.
+ */
+@Composable
+fun KeyboardBanner(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = "⌨", style = MaterialTheme.typography.headlineMedium, color = Sunshine)
+        Text(
+            text = "No keyboard found. Connect a USB or Bluetooth keyboard to practise typing. You can still browse with your remote.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}

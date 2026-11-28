@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLACEHOLDER TV banner (TV-LB, 320x180). Replace with final artwork; see docs/ASSETS.md. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:fillColor="#FF0F1220" android:pathData="M0,0h320v180h-320z" />
+    <!-- three keycaps -->
+    <path android:fillColor="#FF7C5CFF" android:pathData="M60,60h60a8,8 0 0 1 8,8v44a8,8 0 0 1 -8,8h-60a8,8 0 0 1 -8,-8v-44a8,8 0 0 1 8,-8z" />
+    <path android:fillColor="#FF2EE6A6" android:pathData="M130,60h60a8,8 0 0 1 8,8v44a8,8 0 0 1 -8,8h-60a8,8 0 0 1 -8,-8v-44a8,8 0 0 1 8,-8z" />
+    <path android:fillColor="#FFFFC857" android:pathData="M200,60h60a8,8 0 0 1 8,8v44a8,8 0 0 1 -8,8h-60a8,8 0 0 1 -8,-8v-44a8,8 0 0 1 8,-8z" />
+    <!-- underline bar -->
+    <path android:fillColor="#FF1A1F36" android:pathData="M52,138h216v8h-216z" />
+</vector>

@@ -1,0 +1,73 @@
+# KeyQuest: Android TV Touch-Typing Tutor
+
+Offline-first educational typing tutor for Android TV / Google TV, driven by a USB or Bluetooth physical keyboard
+plus the 5-way D-pad remote. UI is 100% original (not a clone of any desktop product).
+
+## Status
+Phase 1 (Foundation & Shell) complete. Roadmap:
+1. Foundation & shell (done)
+2. Typing engine, WPM/accuracy/bigram calc, vector on-screen keyboard, Room schema for profiles & stats
+3. JSON curriculum (6 courses), lesson progression, Smart/Custom Review
+4. Typing tests, analytics (heatmap, trends), QR diploma
+5. Three Canvas games + SoundPool audio
+6. Profiling, R8 rules, signing template, Play TV quality audit
+
+Build one phase at a time; stop and verify on a real TV between phases.
+
+## Stack
+Kotlin 2.0, Jetpack Compose + `androidx.tv:tv-material`, Material 3 (TV), Navigation Compose, Coroutines/Flow.
+Room (Phase 2+). `minSdk 24`, `targetSdk 35`, `compileSdk 35`. Landscape only. Dark theme only.
+
+## Package structure (`com.keyquest.tv`)
+```
+MainActivity.kt          entry point, sets theme + KeyQuestApp
+input/                   PhysicalKeyboard detection; later: KeyEvent engine, layout abstraction (US QWERTY first)
+ui/KeyQuestApp.kt        root: background, Esc-as-Back, nav host
+ui/theme/                Color, Type (TypingMono), Theme (+ TvDimens safe zones)
+ui/components/           TvScaffold, MenuCard, KeyboardBanner (reusable, stateless)
+ui/navigation/           Routes, AppNavHost
+ui/screens/              one file per screen
+(planned) core/ typing/ data/ (Room) curriculum/ games/ audio/
+```
+
+## Conventions
+- Every screen is built on `TvScaffold` (enforces overscan-safe 48dp horizontal / 27dp vertical padding).
+- Every interactive element must be D-pad focusable with a visible focus state (scale + accent border). No touch-only UI,
+  no reliance on a Menu key.
+- Initial focus is requested explicitly on each screen (`FocusRequester` in `LaunchedEffect`).
+- Root `onPreviewKeyEvent` maps Esc to Back. Arrows/Enter already act as D-pad/Select. Typing screens must let Esc through
+  but handle all other key events themselves and keep the soft keyboard suppressed.
+- Back from `Routes.HOME` finishes the activity (returns to TV launcher). Never intercept Back at the root.
+- Sizes: text in sp, layout in dp. Verify at 720p, 1080p and 4K.
+- Conventional Commits (`feat:`, `fix:`, `chore:`), one commit per completed phase step.
+
+## Performance rules (budget TVs: 1-2 GB RAM)
+- No bitmap assets for UI; use vectors and `Canvas`.
+- Keystroke path must not allocate or trigger broad recomposition: hoist state, immutable data classes, read state in
+  the smallest scope (use lambdas / `derivedStateOf` / draw-phase reads).
+- Keep dependencies minimal; keep AAB small; release builds use R8 + resource shrinking.
+- No native libraries (16 KB page-size and 32/64-bit safe by default).
+
+## Build & deploy
+Requires a JDK 17+. Android Studio's bundled one works:
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat assembleDebug
+.\gradlew.bat bundleRelease      # .aab (signing config template arrives in Phase 6)
+```
+`local.properties` (gitignored) holds `sdk.dir`.
+
+### ADB (live TV testing)
+Enable Developer options + ADB debugging (network) on the TV, then:
+```powershell
+adb connect <tv-ip>:5555
+.\gradlew.bat installDebug
+adb shell am start -n com.keyquest.tv/.MainActivity
+adb logcat -s KeyQuest AndroidRuntime
+adb shell input keyevent KEYCODE_DPAD_DOWN     # simulate remote
+adb shell input keyevent KEYCODE_ESCAPE        # simulate keyboard Esc
+adb uninstall com.keyquest.tv
+```
+
+## Placeholder assets
+TV banner and icon are vector placeholders; see `docs/ASSETS.md` for final specs and how to swap them.

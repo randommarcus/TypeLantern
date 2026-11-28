@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLACEHOLDER app icon (TV-LM, 160x160 xhdpi). Replace with final artwork; see docs/ASSETS.md. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="80dp"
+    android:viewportWidth="80"
+    android:viewportHeight="80">
+    <path android:fillColor="#FF0F1220" android:pathData="M0,0h80v80h-80z" />
+    <path android:fillColor="#FF7C5CFF" android:pathData="M18,16h44a8,8 0 0 1 8,8v32a8,8 0 0 1 -8,8h-44a8,8 0 0 1 -8,-8v-32a8,8 0 0 1 8,-8z" />
+    <!-- stylised "K" -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M30,26h5v10l10,-10h6.5l-11,11l11.5,17h-6.5l-8.5,-13l-2,2v11h-5z" />
+</vector>
