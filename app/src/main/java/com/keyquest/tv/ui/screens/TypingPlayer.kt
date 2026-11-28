@@ -33,16 +33,15 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.keyquest.tv.data.HintMode
 import com.keyquest.tv.rememberContainer
 import com.keyquest.tv.typing.KeyResult
 import com.keyquest.tv.typing.KeyTarget
+import com.keyquest.tv.typing.KeyboardLayout
 import com.keyquest.tv.typing.TypingEngine
 import com.keyquest.tv.typing.TypingMetrics
-import com.keyquest.tv.typing.UsQwertyLayout
 import com.keyquest.tv.ui.components.KeyboardBanner
 import com.keyquest.tv.ui.components.KeyboardVisualizer
 import com.keyquest.tv.ui.components.TvScaffold
@@ -53,40 +52,39 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-private class Drill(val id: String, val lines: List<String>) {
-    val text: String = lines.joinToString(" ")
-}
-
-// Temporary content for the Phase 2 engine demo; Phase 3 replaces this with the JSON curriculum.
-private val demoDrill = Drill(
-    "demo-home-row",
-    listOf("asdf jkl; asdf jkl;", "fj dk sl a; fj dk sl a;", "Fall Dad; ask Jack.", "Hello, World! 2026"),
-)
-
 /**
- * Phase 2 "Typing Lab": exercises the engine, layout, visualizer, hint modes and persistence on a real TV.
- * Esc / Back leave the screen; everything else printable is routed to the engine.
+ * One typing session over [lines] (joined by spaces into the engine target). Shared by lessons and reviews.
+ * When the last character is typed it calls [onSave] and shows [result]; [retry] restarts the same lines.
+ * Esc/Back are handled by the app root, never here. Everything printable goes to the engine.
+ * A new [lines] list resets the session.
  */
 @Composable
-fun PracticeScreen(hasKeyboard: Boolean, onBack: () -> Unit) {
+fun TypingPlayer(
+    title: String,
+    lines: List<String>,
+    layout: KeyboardLayout,
+    hasKeyboard: Boolean,
+    onSave: suspend (profileId: Long, startedAt: Long, metrics: TypingMetrics, engine: TypingEngine) -> Unit,
+    result: @Composable (metrics: TypingMetrics, retry: () -> Unit) -> Unit,
+) {
     val container = rememberContainer()
     val scope = rememberCoroutineScope()
-    val layout = UsQwertyLayout
     val hintMode by container.settings.hintMode.collectAsStateWithLifecycle()
     val profile by container.profiles.active.collectAsStateWithLifecycle()
 
-    var round by remember { mutableIntStateOf(0) }
-    val engine = remember(round) { TypingEngine(demoDrill.text) }
-    val startedAt = remember(round) { System.currentTimeMillis() }
-    var position by remember(round) { mutableIntStateOf(0) }
-    var errorTick by remember(round) { mutableIntStateOf(0) }
-    var errorFlash by remember(round) { mutableStateOf(false) }
-    var hintVisible by remember(round) { mutableStateOf(false) }
-    var live by remember(round) { mutableStateOf(TypingMetrics.EMPTY) }
-    var finished by remember(round) { mutableStateOf<TypingMetrics?>(null) }
+    val text = remember(lines) { lines.joinToString(" ") }
+    var round by remember(lines) { mutableIntStateOf(0) }
+    val engine = remember(lines, round) { TypingEngine(text) }
+    val startedAt = remember(lines, round) { System.currentTimeMillis() }
+    var position by remember(lines, round) { mutableIntStateOf(0) }
+    var errorTick by remember(lines, round) { mutableIntStateOf(0) }
+    var errorFlash by remember(lines, round) { mutableStateOf(false) }
+    var hintVisible by remember(lines, round) { mutableStateOf(false) }
+    var live by remember(lines, round) { mutableStateOf(TypingMetrics.EMPTY) }
+    var finished by remember(lines, round) { mutableStateOf<TypingMetrics?>(null) }
     val focus = remember { FocusRequester() }
 
-    LaunchedEffect(round, finished) { if (finished == null) focus.requestFocus() }
+    LaunchedEffect(lines, round, finished) { if (finished == null) focus.requestFocus() }
 
     LaunchedEffect(errorTick) {
         if (errorTick > 0) {
@@ -96,8 +94,8 @@ fun PracticeScreen(hasKeyboard: Boolean, onBack: () -> Unit) {
         }
     }
 
-    // Hint policy. Reads `position` via snapshotFlow so the screen itself does not recompose per key.
-    LaunchedEffect(round, hintMode) {
+    // Hint policy. Reads `position` via snapshotFlow so the screen does not recompose per key.
+    LaunchedEffect(lines, round, hintMode) {
         snapshotFlow { position }.collectLatest {
             when (hintMode) {
                 HintMode.IMMEDIATE -> hintVisible = true
@@ -112,7 +110,7 @@ fun PracticeScreen(hasKeyboard: Boolean, onBack: () -> Unit) {
     }
 
     // Live stats at 2 Hz instead of per keystroke.
-    LaunchedEffect(round) {
+    LaunchedEffect(lines, round) {
         while (isActive && finished == null) {
             live = engine.metrics(SystemClock.uptimeMillis())
             delay(500)
@@ -120,14 +118,14 @@ fun PracticeScreen(hasKeyboard: Boolean, onBack: () -> Unit) {
     }
 
     TvScaffold(
-        title = "Typing Lab",
+        title = title,
         compact = true,
         trailing = { if (finished == null) LiveStats { live } },
         banner = if (hasKeyboard) null else ({ KeyboardBanner(compact = true) }),
     ) {
-        val result = finished
-        if (result != null) {
-            ResultPanel(result, onRetry = { round++ }, onBack = onBack)
+        val done = finished
+        if (done != null) {
+            result(done) { round++ }
         } else {
             Column(
                 modifier = Modifier
@@ -147,14 +145,7 @@ fun PracticeScreen(hasKeyboard: Boolean, onBack: () -> Unit) {
                                 position = engine.position
                                 val m = engine.metrics(now)
                                 finished = m
-                                profile?.let { p ->
-                                    scope.launch {
-                                        container.stats.saveSession(
-                                            p.id, "lesson", demoDrill.id, startedAt, m,
-                                            engine.keyDeltas(), engine.bigramDeltas(),
-                                        )
-                                    }
-                                }
+                                profile?.let { p -> scope.launch { onSave(p.id, startedAt, m, engine) } }
                             }
                             KeyResult.IGNORED -> Unit
                         }
@@ -164,12 +155,13 @@ fun PracticeScreen(hasKeyboard: Boolean, onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TypingText(demoDrill.lines, position = { position }, errorFlash = { errorFlash })
+                TypingText(lines, position = { position }, errorFlash = { errorFlash })
                 val highlight: () -> KeyTarget? = {
-                    if (hintVisible) demoDrill.text.getOrNull(position)?.let(layout::locate) else null
+                    if (hintVisible) text.getOrNull(position)?.let(layout::locate) else null
                 }
-                KeyboardVisualizer(layout, highlight, Modifier.fillMaxWidth(0.8f))
-                FingerHint(layout, target = { if (hintVisible) demoDrill.text.getOrNull(position) else null })
+                val kbWidth = if (layout.unitsWide < 8f) 0.26f else 0.8f
+                KeyboardVisualizer(layout, highlight, Modifier.fillMaxWidth(kbWidth))
+                FingerHint(layout, target = { if (hintVisible) text.getOrNull(position) else null })
             }
         }
     }
@@ -186,9 +178,8 @@ private fun LiveStats(metrics: () -> TypingMetrics) {
 }
 
 @Composable
-private fun FingerHint(layout: com.keyquest.tv.typing.KeyboardLayout, target: () -> Char?) {
-    val c = target()
-    val t = c?.let(layout::locate)
+private fun FingerHint(layout: KeyboardLayout, target: () -> Char?) {
+    val t = target()?.let(layout::locate)
     Row(
         modifier = Modifier.fillMaxWidth(0.8f).height(28.dp),
         horizontalArrangement = Arrangement.Center,
@@ -204,34 +195,5 @@ private fun FingerHint(layout: com.keyquest.tv.typing.KeyboardLayout, target: ()
             }
             Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-@Composable
-private fun ResultPanel(m: TypingMetrics, onRetry: () -> Unit, onBack: () -> Unit) {
-    val retry = remember { FocusRequester() }
-    LaunchedEffect(Unit) { retry.requestFocus() }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Great work!", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
-        Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-            Stat("Net WPM", "%.0f".format(m.netWpm))
-            Stat("Gross WPM", "%.0f".format(m.grossWpm))
-            Stat("KPM", "%.0f".format(m.kpm))
-            Stat("Accuracy", "%.0f%%".format(m.accuracy))
-            Stat("Consistency", "%.0f%%".format(m.consistency))
-            Stat("Errors", "${m.errors}")
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Button(onClick = onRetry, modifier = Modifier.focusRequester(retry)) { Text("Try again") }
-            Button(onClick = onBack) { Text("Back") }
-        }
-    }
-}
-
-@Composable
-private fun Stat(label: String, value: String) {
-    Column {
-        Text(value, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -4,11 +4,10 @@ Offline-first educational typing tutor for Android TV / Google TV, driven by a U
 plus the 5-way D-pad remote. UI is 100% original (not a clone of any desktop product).
 
 ## Status
-Phases 1-2 complete (verified on the real TV). Roadmap:
+Phases 1-3 complete (verified on the real TV). Roadmap:
 1. Foundation & shell (done)
-2. Typing engine, WPM/accuracy/bigram calc, vector on-screen keyboard, Room schema for profiles & stats (done;
-   Learn currently opens the "Typing Lab" demo drill, replaced by the course picker in Phase 3)
-3. JSON curriculum (6 courses), lesson progression, Smart/Custom Review
+2. Typing engine, WPM/accuracy/bigram calc, vector on-screen keyboard, Room schema for profiles & stats (done)
+3. JSON curriculum (6 courses), lesson progression, Smart/Custom Review (done)
 4. Typing tests, analytics (heatmap, trends), QR diploma
 5. Three Canvas games + SoundPool audio
 6. Profiling, R8 rules, signing template, Play TV quality audit
@@ -28,6 +27,9 @@ typing/                  PURE KOTLIN, unit-tested: TypingEngine (stop-on-error, 
                          per-key + bigram latency in fixed arrays), KeyboardLayout interface, UsQwertyLayout, Finger
 data/                    Room: ProfileEntity, KeyStatEntity, BigramStatEntity, SessionEntity; DAOs; Repositories.kt
                          (Settings, Profile, Stats). Schemas exported to app/schemas (commit them).
+curriculum/              PURE KOTLIN (+org.json parser), unit-tested: Model (Course/Lesson/pass+stars rules), CurriculumParser,
+                         DrillGenerator (lines <= 30 chars from a pool), ReviewGenerator (weak keys / slow pairs)
+assets/curriculum/       courses.json (6 courses, see "Authoring lessons") + words.txt (frequency-ordered, a-z only)
 ui/KeyQuestApp.kt        root: background, Esc-as-Back, nav host
 ui/theme/                Color (finger + profile palettes), Type (TypingMono), Theme (+ TvDimens safe zones)
 ui/components/           TvScaffold, MenuCard, ProfileChip, KeyboardBanner, KeyboardVisualizer (Canvas), TypingText (Canvas)
@@ -46,6 +48,15 @@ ui/screens/              Home, Practice (Typing Lab), Profiles, Settings (hint m
 - Back from `Routes.HOME` finishes the activity (returns to TV launcher). Never intercept Back at the root.
 - Sizes: text in sp, layout in dp. Verify at 720p, 1080p and 4K.
 - Conventional Commits (`feat:`, `fix:`, `chore:`), one commit per completed phase step.
+
+## Authoring lessons (assets/curriculum/courses.json)
+Lesson = `{id, title, new, kind, [pool], [lines], [count], [top]}`. `kind`: `keys` (random 2-4 char groups, new keys
+weighted), `words` (from words.txt filtered to the pool; falls back to keys if < 5 words), `mix`, `text` (fixed `lines`,
+each <= 32 chars). Course `cumulative: true` makes each pool the union of all `new` keys so far; otherwise give `pool`.
+Course `layout` is `us-qwerty` (default) or `numpad`; `minAccuracy`/`minWpm` set the pass goal (stars: 90/95/98% style
+by accuracy: 1 pass, 2 >=95, 3 >=98). Lesson ids are the progress keys in Room: never rename or reorder shipped ids.
+`CurriculumTest` validates the real file (pool compliance, typable chars, line length, enough words): run it after edits.
+A lesson unlocks when the previous lesson in its course is passed. Schema changes need a Room `Migration` (see MIGRATION_1_2).
 
 ## Typing screen pattern
 Hot-path state (`position`, error flash, highlight) is read ONLY inside `drawWithCache`/`onDrawBehind` lambdas or

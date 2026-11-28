@@ -41,6 +41,23 @@ data class BigramStatEntity(
     val latencySumMs: Long,
 )
 
+/** Best result per lesson. A lesson is unlocked when the previous lesson in its course is [passed]. */
+@Entity(
+    tableName = "lesson_progress",
+    primaryKeys = ["profileId", "lessonId"],
+    foreignKeys = [ForeignKey(ProfileEntity::class, ["id"], ["profileId"], onDelete = ForeignKey.CASCADE)],
+)
+data class LessonProgressEntity(
+    val profileId: Long,
+    val lessonId: String,
+    val bestNetWpm: Float,
+    val bestAccuracy: Float,
+    val stars: Int,
+    val passed: Boolean,
+    val attempts: Int,
+    val lastPlayedAt: Long,
+)
+
 @Entity(
     tableName = "sessions",
     foreignKeys = [ForeignKey(ProfileEntity::class, ["id"], ["profileId"], onDelete = ForeignKey.CASCADE)],

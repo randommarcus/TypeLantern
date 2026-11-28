@@ -5,8 +5,12 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.room.Room
+import com.keyquest.tv.curriculum.Curriculum
+import com.keyquest.tv.curriculum.CurriculumParser
 import com.keyquest.tv.data.KeyQuestDatabase
+import com.keyquest.tv.data.MIGRATION_1_2
 import com.keyquest.tv.data.ProfileRepository
+import com.keyquest.tv.data.ProgressRepository
 import com.keyquest.tv.data.SettingsRepository
 import com.keyquest.tv.data.StatsRepository
 import kotlinx.coroutines.CoroutineScope
@@ -15,13 +19,19 @@ import kotlinx.coroutines.SupervisorJob
 
 /** Hand-rolled DI: one container owned by the Application. */
 class AppContainer(context: Context) {
-    private val db = Room.databaseBuilder(context, KeyQuestDatabase::class.java, "keyquest.db").build()
+    private val db = Room.databaseBuilder(context, KeyQuestDatabase::class.java, "keyquest.db")
+        .addMigrations(MIGRATION_1_2)
+        .build()
     private val prefs = context.getSharedPreferences("keyquest", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings = SettingsRepository(prefs)
     val profiles = ProfileRepository(db.profileDao(), prefs, scope)
     val stats = StatsRepository(db)
+    val progress = ProgressRepository(db.progressDao())
+
+    /** Course JSON + word list, parsed once (small: a few KB). */
+    val curriculum: Curriculum by lazy { CurriculumParser.load(context) }
 }
 
 class KeyQuestApplication : Application() {

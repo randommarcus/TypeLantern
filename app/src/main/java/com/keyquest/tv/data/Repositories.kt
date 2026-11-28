@@ -3,9 +3,14 @@ package com.keyquest.tv.data
 import android.content.SharedPreferences
 import androidx.room.withTransaction
 import com.keyquest.tv.typing.BigramDelta
+import com.keyquest.tv.curriculum.KeyPerf
+import com.keyquest.tv.curriculum.PairPerf
 import com.keyquest.tv.typing.KeyDelta
+import com.keyquest.tv.typing.TypingEngine
 import com.keyquest.tv.typing.TypingMetrics
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -69,8 +74,45 @@ class ProfileRepository(
     }
 }
 
+class ProgressRepository(private val dao: ProgressDao) {
+    fun observe(profileId: Long): Flow<Map<String, LessonProgressEntity>> =
+        dao.observe(profileId).map { list -> list.associateBy { it.lessonId } }
+
+    /** Keeps the best WPM / accuracy / stars and sticky [passed]. */
+    suspend fun record(profileId: Long, lessonId: String, m: TypingMetrics, passed: Boolean, stars: Int) {
+        val e = dao.get(profileId, lessonId)
+        dao.put(
+            LessonProgressEntity(
+                profileId = profileId,
+                lessonId = lessonId,
+                bestNetWpm = maxOf(e?.bestNetWpm ?: 0f, m.netWpm.toFloat()),
+                bestAccuracy = maxOf(e?.bestAccuracy ?: 0f, m.accuracy.toFloat()),
+                stars = maxOf(e?.stars ?: 0, stars),
+                passed = (e?.passed ?: false) || passed,
+                attempts = (e?.attempts ?: 0) + 1,
+                lastPlayedAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+}
+
 class StatsRepository(private val db: KeyQuestDatabase) {
     private val dao = db.statsDao()
+
+    suspend fun keyPerf(profileId: Long): List<KeyPerf> =
+        dao.keyStats(profileId).map { KeyPerf(it.charCode, it.attempts, it.errors, it.latencySumMs, it.latencyCount) }
+
+    suspend fun pairPerf(profileId: Long): List<PairPerf> =
+        dao.bigramStats(profileId).map { PairPerf(it.pair, it.count, it.latencySumMs) }
+
+    suspend fun saveSession(
+        profileId: Long,
+        kind: String,
+        refId: String?,
+        startedAt: Long,
+        metrics: TypingMetrics,
+        engine: TypingEngine,
+    ) = saveSession(profileId, kind, refId, startedAt, metrics, engine.keyDeltas(), engine.bigramDeltas())
 
     /** Persists a finished session and folds its per-key and bigram deltas into the cumulative stats. */
     suspend fun saveSession(

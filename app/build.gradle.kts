@@ -71,6 +71,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(libs.org.json) // android.jar's org.json is stubbed on the JVM
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

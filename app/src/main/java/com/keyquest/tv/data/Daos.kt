@@ -19,6 +19,18 @@ interface ProfileDao {
 }
 
 @Dao
+interface ProgressDao {
+    @Query("SELECT * FROM lesson_progress WHERE profileId = :profileId")
+    fun observe(profileId: Long): Flow<List<LessonProgressEntity>>
+
+    @Query("SELECT * FROM lesson_progress WHERE profileId = :profileId AND lessonId = :lessonId")
+    suspend fun get(profileId: Long, lessonId: String): LessonProgressEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(item: LessonProgressEntity)
+}
+
+@Dao
 interface StatsDao {
     @Query("SELECT * FROM key_stats WHERE profileId = :profileId")
     suspend fun keyStats(profileId: Long): List<KeyStatEntity>

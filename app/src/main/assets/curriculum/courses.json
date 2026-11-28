@@ -1,0 +1,113 @@
+{
+  "courses": [
+    {
+      "id": "junior", "title": "Junior Foundation", "subtitle": "Posture, home row, fun words",
+      "cumulative": true, "minAccuracy": 80, "minWpm": 0,
+      "lessons": [
+        {"id": "jr-01", "title": "Sit Up Tall", "kind": "text", "lines": ["sit up tall", "feet flat on the floor", "hands on the home keys", "eyes on the screen"]},
+        {"id": "jr-02", "title": "Meet F and J", "new": "fj", "kind": "keys", "count": 3},
+        {"id": "jr-03", "title": "D and K", "new": "dk", "kind": "keys", "count": 3},
+        {"id": "jr-04", "title": "S and L", "new": "sl", "kind": "keys", "count": 3},
+        {"id": "jr-05", "title": "A and ;", "new": "a;", "kind": "keys", "count": 3},
+        {"id": "jr-06", "title": "Home Row Words", "kind": "words"},
+        {"id": "jr-07", "title": "G and H", "new": "gh", "kind": "keys"},
+        {"id": "jr-08", "title": "E and I", "new": "ei", "kind": "keys"},
+        {"id": "jr-09", "title": "R and U", "new": "ru", "kind": "keys"},
+        {"id": "jr-10", "title": "T and O", "new": "to", "kind": "keys"},
+        {"id": "jr-11", "title": "Fun Words", "kind": "words"},
+        {"id": "jr-12", "title": "Kid Stories", "kind": "text", "lines": ["the cat sat on the mat", "a dog can run and jump", "the sun is hot and red", "we like to play and sing"]}
+      ]
+    },
+    {
+      "id": "lower", "title": "Lowercase Mastery", "subtitle": "Every letter, no Shift yet",
+      "cumulative": true, "minAccuracy": 90, "minWpm": 10,
+      "lessons": [
+        {"id": "lw-01", "title": "Home: F D J K", "new": "fdjk", "kind": "keys"},
+        {"id": "lw-02", "title": "Home: S L A ;", "new": "sla;", "kind": "keys"},
+        {"id": "lw-03", "title": "G and H", "new": "gh", "kind": "keys"},
+        {"id": "lw-04", "title": "Home Row Words", "kind": "words"},
+        {"id": "lw-05", "title": "Top Left: Q-T", "new": "qwert", "kind": "keys"},
+        {"id": "lw-06", "title": "Top Right: Y-P", "new": "yuiop", "kind": "keys"},
+        {"id": "lw-07", "title": "Top Row Words", "kind": "words"},
+        {"id": "lw-08", "title": "Bottom Left: Z-B", "new": "zxcvb", "kind": "keys"},
+        {"id": "lw-09", "title": "Bottom Right: N M", "new": "nm", "kind": "keys"},
+        {"id": "lw-10", "title": "Bottom Row Words", "kind": "words"},
+        {"id": "lw-11", "title": "All Lowercase", "kind": "mix"},
+        {"id": "lw-12", "title": "Lowercase Finale", "kind": "text", "lines": ["the quick brown fox jumps", "over the lazy dog and then", "she packs five dozen jars", "with my quilt box and wax"]}
+      ]
+    },
+    {
+      "id": "complete", "title": "Complete Touch-Typing", "subtitle": "Home row to full paragraphs",
+      "cumulative": true, "minAccuracy": 90, "minWpm": 12,
+      "lessons": [
+        {"id": "cm-01", "title": "Home: F D J K", "new": "fdjk", "kind": "keys"},
+        {"id": "cm-02", "title": "Home: S L A ;", "new": "sla;", "kind": "keys"},
+        {"id": "cm-03", "title": "G and H", "new": "gh", "kind": "keys"},
+        {"id": "cm-04", "title": "Home Row Words", "kind": "words"},
+        {"id": "cm-05", "title": "E and I", "new": "ei", "kind": "keys"},
+        {"id": "cm-06", "title": "R and U", "new": "ru", "kind": "keys"},
+        {"id": "cm-07", "title": "T and O", "new": "to", "kind": "keys"},
+        {"id": "cm-08", "title": "W Q Y P", "new": "wqyp", "kind": "keys"},
+        {"id": "cm-09", "title": "Top Row Words", "kind": "words"},
+        {"id": "cm-10", "title": "V and N", "new": "vn", "kind": "keys"},
+        {"id": "cm-11", "title": "C and M", "new": "cm", "kind": "keys"},
+        {"id": "cm-12", "title": "X B Z", "new": "xbz", "kind": "keys"},
+        {"id": "cm-13", "title": "Comma and Period", "new": ",.", "kind": "keys"},
+        {"id": "cm-14", "title": "Bottom Row Words", "kind": "words"},
+        {"id": "cm-15", "title": "Capitals: Left", "new": "ASDFGQWERTZXCVB", "kind": "words"},
+        {"id": "cm-16", "title": "Capitals: Right", "new": "HJKLYUIOPNM", "kind": "words"},
+        {"id": "cm-17", "title": "Quotes", "new": "'\"", "kind": "words"},
+        {"id": "cm-18", "title": "! ? and :", "new": "!?:", "kind": "words"},
+        {"id": "cm-19", "title": "Sentences", "kind": "text", "lines": ["Dad said, \"Let us go!\"", "Is the lake cold? Yes, it is.", "Ask Sam; he knows: it's ten.", "Where is Kim? She is here."]},
+        {"id": "cm-20", "title": "Paragraph 1", "kind": "text", "lines": ["Mia has a red kite. She runs", "to the park with her dad. The", "wind is strong, and the kite", "flies high above the trees."]},
+        {"id": "cm-21", "title": "Paragraph 2", "kind": "text", "lines": ["Typing is a skill that grows", "with practice. Sit tall, keep", "your eyes on the screen, and", "let your fingers find the keys."]}
+      ]
+    },
+    {
+      "id": "speed", "title": "Speed Building", "subtitle": "Fluency drills and word bursts",
+      "cumulative": false, "minAccuracy": 92, "minWpm": 15,
+      "lessons": [
+        {"id": "sp-01", "title": "Left Hand Flow", "pool": "qwertasdfgzxcvb", "kind": "mix"},
+        {"id": "sp-02", "title": "Right Hand Flow", "pool": "yuiophjklnm", "kind": "mix"},
+        {"id": "sp-03", "title": "Index Fingers", "pool": "rtfgvbyuhjnm", "kind": "mix"},
+        {"id": "sp-04", "title": "Top 50 Words", "pool": "abcdefghijklmnopqrstuvwxyz", "kind": "words", "top": 50},
+        {"id": "sp-05", "title": "Top 100 Words", "pool": "abcdefghijklmnopqrstuvwxyz", "kind": "words", "top": 100},
+        {"id": "sp-06", "title": "Common Pairs", "kind": "text", "lines": ["th th th the then they", "er er er her very every", "in in in ing thing bring", "an an an and hand stand"]},
+        {"id": "sp-07", "title": "Double Letters", "kind": "text", "lines": ["all ball call fall hall tall", "see bee feel keep need seed", "off puff stuff buzz jazz fuzz", "ball bell bill doll dull full"]},
+        {"id": "sp-08", "title": "Top 200 Words", "pool": "abcdefghijklmnopqrstuvwxyz", "kind": "words", "top": 200},
+        {"id": "sp-09", "title": "Speed Passage", "kind": "text", "lines": ["Speed comes from rhythm. Keep", "your hands calm, let each key", "land softly, and never look", "down. Aim for accuracy first."]}
+      ]
+    },
+    {
+      "id": "symbols", "title": "Numbers & Symbols", "subtitle": "Number row, symbols, web characters",
+      "cumulative": true, "minAccuracy": 85, "minWpm": 8,
+      "lessons": [
+        {"id": "ns-01", "title": "1 2 3 4 5", "new": "12345", "kind": "keys"},
+        {"id": "ns-02", "title": "6 7 8 9 0", "new": "67890", "kind": "keys"},
+        {"id": "ns-03", "title": "All Numbers", "kind": "keys"},
+        {"id": "ns-04", "title": "Dates and Prices", "kind": "text", "lines": ["12 Oct 2026 at 3:45 pm", "Pay $4.50 + $2.25 = $6.75", "Call 555-0192 before 9", "Room 204, 10 and 30 kids"]},
+        {"id": "ns-05", "title": "! @ # $ %", "new": "!@#$%", "kind": "keys"},
+        {"id": "ns-06", "title": "^ & * ( )", "new": "^&*()", "kind": "keys"},
+        {"id": "ns-07", "title": "- _ = +", "new": "-_=+", "kind": "keys"},
+        {"id": "ns-08", "title": "Brackets and Bars", "new": "[]{}\\|", "kind": "keys"},
+        {"id": "ns-09", "title": "< > / ? ~ `", "new": "<>/?~`", "kind": "keys"},
+        {"id": "ns-10", "title": "Math Time", "kind": "text", "lines": ["3 + 4 = 7", "(12 * 3) / 4 = 9", "50% of 80 is 40", "x^2 < 100 && y > 5"]},
+        {"id": "ns-11", "title": "Web Characters", "kind": "text", "lines": ["hello@mail.com", "www.example.org/page", "#kids @team user_name-7", "https://keyquest.app?id=42"]},
+        {"id": "ns-12", "title": "Symbol Mix", "kind": "keys", "count": 5}
+      ]
+    },
+    {
+      "id": "numpad", "title": "Numeric Keypad", "subtitle": "10-key practice for full keyboards",
+      "layout": "numpad", "cumulative": true, "minAccuracy": 90, "minWpm": 8,
+      "lessons": [
+        {"id": "np-01", "title": "Home Row: 4 5 6", "new": "456", "kind": "keys"},
+        {"id": "np-02", "title": "Reach Up: 7 8 9", "new": "789", "kind": "keys"},
+        {"id": "np-03", "title": "Reach Down: 1 2 3", "new": "123", "kind": "keys"},
+        {"id": "np-04", "title": "Zero and Dot", "new": "0.", "kind": "keys"},
+        {"id": "np-05", "title": "Operators", "new": "+-*/", "kind": "keys"},
+        {"id": "np-06", "title": "Number Mix", "kind": "text", "lines": ["12.50 + 3.75", "408 - 129 + 66", "6 * 7 / 2 - 1", "1000.00 / 8 + 99"]},
+        {"id": "np-07", "title": "Number Drill", "kind": "keys", "count": 5}
+      ]
+    }
+  ]
+}

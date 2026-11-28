@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -31,6 +32,7 @@ fun MenuCard(
     accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    titleStyle: TextStyle? = null,
 ) {
     Surface(
         onClick = onClick,
@@ -54,7 +56,7 @@ fun MenuCard(
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
             Box(modifier = Modifier.size(18.dp).background(accent, CircleShape))
-            Text(text = title, style = MaterialTheme.typography.headlineMedium)
+            Text(text = title, maxLines = 2, style = titleStyle ?: MaterialTheme.typography.headlineMedium)
             Text(
                 text = subtitle,
                 maxLines = 1,

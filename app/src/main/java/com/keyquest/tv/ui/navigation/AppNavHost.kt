@@ -2,14 +2,22 @@ package com.keyquest.tv.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.keyquest.tv.ui.screens.CustomReviewPickerScreen
 import com.keyquest.tv.ui.screens.HomeScreen
+import com.keyquest.tv.ui.screens.LearnScreen
+import com.keyquest.tv.ui.screens.LessonListScreen
+import com.keyquest.tv.ui.screens.LessonScreen
 import com.keyquest.tv.ui.screens.PlaceholderScreen
-import com.keyquest.tv.ui.screens.PracticeScreen
 import com.keyquest.tv.ui.screens.ProfilesScreen
+import com.keyquest.tv.ui.screens.ReviewHubScreen
+import com.keyquest.tv.ui.screens.ReviewPlayScreen
 import com.keyquest.tv.ui.screens.SettingsScreen
+
+private fun NavBackStackEntry.arg(name: String) = arguments?.getString(name).orEmpty()
 
 /**
  * Back from [Routes.HOME] (the root) finishes the activity, returning to the Android TV launcher,
@@ -24,13 +32,41 @@ fun AppNavHost(hasKeyboard: Boolean, modifier: Modifier = Modifier) {
         composable(Routes.HOME) {
             HomeScreen(hasKeyboard = hasKeyboard, onNavigate = { nav.navigate(it) })
         }
-        // Phase 2: Learn opens the Typing Lab engine demo. Phase 3 replaces it with the course picker.
-        composable(Routes.LEARN) { PracticeScreen(hasKeyboard = hasKeyboard, onBack = back) }
+        composable(Routes.LEARN) { LearnScreen(onOpenCourse = { nav.navigate(Routes.course(it)) }) }
+        composable(Routes.COURSE) { e ->
+            val courseId = e.arg("courseId")
+            LessonListScreen(courseId, onOpenLesson = { nav.navigate(Routes.lesson(courseId, it)) })
+        }
+        composable(Routes.LESSON) { e ->
+            val courseId = e.arg("courseId")
+            LessonScreen(
+                courseId = courseId,
+                lessonId = e.arg("lessonId"),
+                hasKeyboard = hasKeyboard,
+                // Replace the finished lesson so Back returns to the lesson list.
+                onNext = { next ->
+                    nav.navigate(Routes.lesson(courseId, next)) { popUpTo(Routes.LESSON) { inclusive = true } }
+                },
+                onBack = back,
+            )
+        }
+        composable(Routes.REVIEW) {
+            ReviewHubScreen(
+                onSmart = { nav.navigate(Routes.reviewPlay("smart")) },
+                onCustom = { nav.navigate(Routes.REVIEW_PICK) },
+            )
+        }
+        composable(Routes.REVIEW_PICK) {
+            CustomReviewPickerScreen(onStart = { keys ->
+                nav.navigate(Routes.reviewPlay("custom", keys)) { popUpTo(Routes.REVIEW_PICK) { inclusive = true } }
+            })
+        }
+        composable(Routes.REVIEW_PLAY) { e ->
+            val keys = e.arg("keys").split(",").mapNotNull { it.toIntOrNull()?.toChar() }
+            ReviewPlayScreen(mode = e.arg("mode"), customKeys = keys, hasKeyboard = hasKeyboard, onBack = back)
+        }
         composable(Routes.PROFILES) { ProfilesScreen() }
         composable(Routes.SETTINGS) { SettingsScreen(hasKeyboard = hasKeyboard) }
-        composable(Routes.REVIEW) {
-            PlaceholderScreen("Smart Review", "Adaptive review arrives in Phase 3.", back)
-        }
         composable(Routes.TESTS) {
             PlaceholderScreen("Typing Tests", "Timed tests arrive in Phase 4.", back)
         }

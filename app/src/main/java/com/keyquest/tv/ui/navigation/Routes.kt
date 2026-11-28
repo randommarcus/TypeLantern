@@ -9,4 +9,16 @@ object Routes {
     const val PROGRESS = "progress"
     const val SETTINGS = "settings"
     const val PROFILES = "profiles"
+
+    const val COURSE = "course/{courseId}"
+    const val LESSON = "lesson/{courseId}/{lessonId}"
+    const val REVIEW_PICK = "review/custom"
+    const val REVIEW_PLAY = "review/play/{mode}/{keys}"
+
+    fun course(id: String) = "course/$id"
+    fun lesson(courseId: String, lessonId: String) = "lesson/$courseId/$lessonId"
+
+    /** Custom keys travel as comma-separated char codes, since symbols are awkward in URLs. */
+    fun reviewPlay(mode: String, keys: List<Char> = emptyList()) =
+        "review/play/$mode/" + keys.joinToString(",") { it.code.toString() }.ifEmpty { "-" }
 }
