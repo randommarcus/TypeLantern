@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -37,11 +39,13 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.keyquest.tv.data.HintMode
 import com.keyquest.tv.rememberContainer
+import com.keyquest.tv.typing.Finger
 import com.keyquest.tv.typing.KeyResult
 import com.keyquest.tv.typing.KeyTarget
 import com.keyquest.tv.typing.KeyboardLayout
 import com.keyquest.tv.typing.TypingEngine
 import com.keyquest.tv.typing.TypingMetrics
+import com.keyquest.tv.ui.components.HandGuide
 import com.keyquest.tv.ui.components.KeyboardBanner
 import com.keyquest.tv.ui.components.KeyboardVisualizer
 import com.keyquest.tv.ui.components.TvScaffold
@@ -159,8 +163,31 @@ fun TypingPlayer(
                 val highlight: () -> KeyTarget? = {
                     if (hintVisible) text.getOrNull(position)?.let(layout::locate) else null
                 }
-                val kbWidth = if (layout.unitsWide < 8f) 0.26f else 0.8f
-                KeyboardVisualizer(layout, highlight, Modifier.fillMaxWidth(kbWidth))
+                // Fingers to light up: the key's finger plus the Shift finger, if any.
+                val fingers: () -> Set<Finger> = {
+                    val t = highlight()
+                    when {
+                        t == null -> emptySet()
+                        t.shiftKeyId >= 0 -> setOf(layout.keys[t.keyId].finger, layout.keys[t.shiftKeyId].finger)
+                        else -> setOf(layout.keys[t.keyId].finger)
+                    }
+                }
+                val keypad = layout.unitsWide < 8f
+                // On the keypad only the right hand types, so its thumb (key 0) is the only one to light.
+                val leftFingers: () -> Set<Finger> = { if (keypad) emptySet() else fingers() }
+                val handModifier = Modifier.heightIn(max = 215.dp).aspectRatio(100f / 120f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        HandGuide(isLeft = true, active = leftFingers, modifier = handModifier)
+                    }
+                    KeyboardVisualizer(layout, highlight, Modifier.fillMaxWidth(if (keypad) 0.26f else 0.64f))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        HandGuide(isLeft = false, active = fingers, modifier = handModifier)
+                    }
+                }
                 FingerHint(layout, target = { if (hintVisible) text.getOrNull(position) else null })
             }
         }

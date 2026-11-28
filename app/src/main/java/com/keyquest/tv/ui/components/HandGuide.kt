@@ -1,0 +1,124 @@
+package com.keyquest.tv.ui.components
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.keyquest.tv.typing.Finger
+import com.keyquest.tv.ui.theme.OnSurfaceMuted
+import kotlin.math.PI
+import kotlin.math.min
+import kotlin.math.sin
+
+private val PalmColor = Color(0xFF3A4170)
+
+// Geometry in a 100 x 120 unit box, drawn as a LEFT hand seen from above (palm down, fingers up).
+// The right hand is the same drawing mirrored, so slot 0 is always the outer (pinky) finger.
+private val slotX = floatArrayOf(26f, 40.5f, 55f, 69.5f)
+private val slotTop = floatArrayOf(36f, 20f, 12f, 20f)
+private const val FINGER_W = 13.5f
+private const val FINGER_BOTTOM = 80f
+
+private val leftSlots = listOf(Finger.LeftPinky, Finger.LeftRing, Finger.LeftMiddle, Finger.LeftIndex)
+private val rightSlots = listOf(Finger.RightPinky, Finger.RightRing, Finger.RightMiddle, Finger.RightIndex)
+
+/**
+ * Child-friendly finger guide: one hand, each finger tinted with its keyboard zone colour. Fingers in [active]
+ * light up, pulse, and show a bouncing "tap" dot. [active] and the pulse are read only in the draw phase,
+ * so a keystroke or animation frame redraws this small canvas without recomposing anything.
+ */
+@Composable
+fun HandGuide(isLeft: Boolean, active: () -> Set<Finger>, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val pulse = rememberInfiniteTransition(label = "hand").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
+        label = "pulse",
+    )
+    val slots = if (isLeft) leftSlots else rightSlots
+
+    Box(
+        modifier = modifier.drawWithCache {
+            val s = min(size.width / 100f, size.height / 120f)
+            val ox = (size.width - 100f * s) / 2f
+            val oy = (size.height - 120f * s) / 2f
+            val label = measurer.measure(
+                if (isLeft) "Left" else "Right",
+                TextStyle(fontSize = (11f * s).toSp(), fontWeight = FontWeight.Bold),
+            )
+            onDrawBehind {
+                val on = active()
+                val p = pulse.value
+                withTransform({
+                    translate(ox, oy)
+                    scale(s, s, pivot = Offset.Zero)
+                    if (!isLeft) scale(-1f, 1f, pivot = Offset(50f, 0f))
+                }) {
+                    slots.forEachIndexed { i, f ->
+                        drawFinger(slotX[i], slotTop[i], FINGER_W, FINGER_BOTTOM, f.color(), f in on, p)
+                    }
+                    // Thumb: tucked under the palm, angled towards the keyboard's space bar.
+                    rotate(28f, pivot = Offset(78f, 100f)) {
+                        drawFinger(78f, 66f, 15f, 100f, Finger.Thumb.color(), Finger.Thumb in on, p)
+                    }
+                    drawRoundRect(PalmColor, Offset(16f, 62f), Size(64f, 50f), CornerRadius(18f))
+                }
+                drawText(
+                    label,
+                    color = OnSurfaceMuted,
+                    topLeft = Offset(
+                        ox + (if (isLeft) 48f else 52f) * s - label.size.width / 2f,
+                        oy + 88f * s - label.size.height / 2f,
+                    ),
+                )
+            }
+        },
+    )
+}
+
+private fun DrawScope.drawFinger(cx: Float, top: Float, w: Float, bottom: Float, color: Color, on: Boolean, p: Float) {
+    val tl = Offset(cx - w / 2f, top)
+    val sz = Size(w, bottom - top)
+    val r = CornerRadius(w / 2f)
+    if (on) {
+        val g = 2f + 7f * p
+        drawRoundRect(
+            color = color.copy(alpha = 0.55f * (1f - p)),
+            topLeft = Offset(tl.x - g, tl.y - g),
+            size = Size(sz.width + 2 * g, sz.height + 2 * g),
+            cornerRadius = CornerRadius(w / 2f + g),
+        )
+    }
+    drawRoundRect(if (on) color else color.copy(alpha = 0.28f), tl, sz, r)
+    // Fingernail.
+    drawRoundRect(
+        Color.White.copy(alpha = if (on) 0.6f else 0.15f),
+        Offset(cx - w * 0.28f, top + 2.5f),
+        Size(w * 0.56f, 6f),
+        CornerRadius(3f),
+    )
+    if (on) {
+        drawRoundRect(Color.White, tl, sz, r, style = Stroke(1.6f))
+        val bounce = sin(p * PI).toFloat() * 6f
+        drawCircle(Color.White, radius = 3.4f, center = Offset(cx, top - 7f - bounce))
+    }
+}
