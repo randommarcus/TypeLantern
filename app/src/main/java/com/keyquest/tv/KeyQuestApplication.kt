@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.room.Room
 import com.keyquest.tv.analytics.TestText
+import com.keyquest.tv.audio.SoundFx
 import com.keyquest.tv.curriculum.Curriculum
 import com.keyquest.tv.curriculum.CurriculumParser
 import com.keyquest.tv.data.KeyQuestDatabase
@@ -33,6 +34,9 @@ class AppContainer(context: Context) {
 
     /** Course JSON + word list, parsed once (small: a few KB). */
     val curriculum: Curriculum by lazy { CurriculumParser.load(context) }
+
+    /** Sound effects; created on first use (synthesizes its WAVs on a background thread). */
+    val sound: SoundFx by lazy { SoundFx(context, settings) }
 
     /** Typing-test passages (assets/curriculum/passages.txt, blank-line separated). */
     val passages: List<String> by lazy {

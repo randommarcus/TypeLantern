@@ -3,6 +3,7 @@ package com.keyquest.tv.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -16,12 +17,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.keyquest.tv.audio.Sfx
 import com.keyquest.tv.data.HintMode
 import com.keyquest.tv.rememberContainer
 import com.keyquest.tv.typing.UsQwertyLayout
 import com.keyquest.tv.ui.components.MenuCard
 import com.keyquest.tv.ui.components.TvScaffold
 import com.keyquest.tv.ui.theme.Mint
+import com.keyquest.tv.ui.theme.Sky
 import com.keyquest.tv.ui.theme.Surface2
 
 private val hintOptions = listOf(
@@ -32,23 +35,18 @@ private val hintOptions = listOf(
 
 @Composable
 fun SettingsScreen(hasKeyboard: Boolean) {
-    val settings = rememberContainer().settings
+    val container = rememberContainer()
+    val settings = container.settings
     val mode by settings.hintMode.collectAsStateWithLifecycle()
+    val soundOn by settings.soundOn.collectAsStateWithLifecycle()
+    val clicksOn by settings.clicksOn.collectAsStateWithLifecycle()
     val initialFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { initialFocus.requestFocus() }
 
-    TvScaffold(title = "Settings") {
+    TvScaffold(title = "Settings", compact = true) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Key hint", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
-            Text(
-                "When to highlight the next key and finger on the on-screen keyboard.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().height(120.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
+            Section("Key hint: when to highlight the next key and finger")
+            Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 hintOptions.forEach { (value, title, sub) ->
                     val selected = value == mode
                     MenuCard(
@@ -57,19 +55,51 @@ fun SettingsScreen(hasKeyboard: Boolean) {
                         accent = if (selected) Mint else Surface2,
                         onClick = { settings.setHintMode(value) },
                         modifier = Modifier.weight(1f).let { if (selected) it.focusRequester(initialFocus) else it },
+                        titleStyle = MaterialTheme.typography.titleLarge,
                     )
                 }
             }
+            Section("Sound")
+            Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                MenuCard(
+                    title = "Sound effects",
+                    subtitle = if (soundOn) "On" else "Off",
+                    accent = if (soundOn) Sky else Surface2,
+                    onClick = {
+                        settings.setSoundOn(!soundOn)
+                        container.sound.play(Sfx.CHIME)
+                    },
+                    modifier = Modifier.weight(1f),
+                    titleStyle = MaterialTheme.typography.titleLarge,
+                )
+                MenuCard(
+                    title = "Key clicks",
+                    subtitle = when {
+                        !soundOn -> "Needs sound effects"
+                        clicksOn -> "On"
+                        else -> "Off"
+                    },
+                    accent = if (clicksOn && soundOn) Sky else Surface2,
+                    onClick = {
+                        settings.setClicksOn(!clicksOn)
+                        container.sound.play(Sfx.CLICK)
+                    },
+                    modifier = Modifier.weight(1f),
+                    titleStyle = MaterialTheme.typography.titleLarge,
+                )
+                Spacer(Modifier.weight(1f))
+            }
             Text(
-                "Keyboard: " + if (hasKeyboard) "physical keyboard connected" else "no physical keyboard detected",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                "Layout: ${UsQwertyLayout.name}",
+                "Keyboard: " + (if (hasKeyboard) "physical keyboard connected" else "no physical keyboard detected") +
+                    "   •   Layout: ${UsQwertyLayout.name}",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
+}
+
+@Composable
+private fun Section(text: String) {
+    Text(text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
 }

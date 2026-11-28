@@ -32,8 +32,34 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         prefs.edit().putInt(KEY_HINT, mode.ordinal).apply()
     }
 
+    private val _soundOn = MutableStateFlow(prefs.getBoolean(KEY_SOUND, true))
+    val soundOn: StateFlow<Boolean> = _soundOn
+    private val _clicksOn = MutableStateFlow(prefs.getBoolean(KEY_CLICKS, false))
+    val clicksOn: StateFlow<Boolean> = _clicksOn
+
+    fun setSoundOn(on: Boolean) {
+        _soundOn.value = on
+        prefs.edit().putBoolean(KEY_SOUND, on).apply()
+    }
+
+    fun setClicksOn(on: Boolean) {
+        _clicksOn.value = on
+        prefs.edit().putBoolean(KEY_CLICKS, on).apply()
+    }
+
+    fun bestScore(profileId: Long, gameId: String): Int = prefs.getInt("best_${profileId}_$gameId", 0)
+
+    /** Stores [score] if it beats the best; returns the previous best. */
+    fun recordScore(profileId: Long, gameId: String, score: Int): Int {
+        val prev = bestScore(profileId, gameId)
+        if (score > prev) prefs.edit().putInt("best_${profileId}_$gameId", score).apply()
+        return prev
+    }
+
     private companion object {
         const val KEY_HINT = "hint_mode"
+        const val KEY_SOUND = "sound_on"
+        const val KEY_CLICKS = "clicks_on"
     }
 }
 

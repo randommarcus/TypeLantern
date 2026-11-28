@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.keyquest.tv.audio.Sfx
 import com.keyquest.tv.data.HintMode
 import com.keyquest.tv.rememberContainer
 import com.keyquest.tv.typing.Finger
@@ -116,7 +117,10 @@ fun TypingPlayer(
                 if (s >= 0) {
                     val left = timeLimitMs - (SystemClock.uptimeMillis() - s)
                     remainingMs = left.coerceAtLeast(0L)
-                    if (left <= 0L) finish(engine.metrics(s + timeLimitMs))
+                    if (left <= 0L) {
+                        container.sound.play(Sfx.CHIME)
+                        finish(engine.metrics(s + timeLimitMs))
+                    }
                 }
                 delay(200)
             }
@@ -188,10 +192,17 @@ fun TypingPlayer(
                         if (e.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent true
                         val now = e.nativeKeyEvent.eventTime
                         when (engine.onChar(cp.toChar(), now)) {
-                            KeyResult.CORRECT -> position = engine.position
-                            KeyResult.WRONG -> errorTick++
+                            KeyResult.CORRECT -> {
+                                position = engine.position
+                                container.sound.play(Sfx.CLICK)
+                            }
+                            KeyResult.WRONG -> {
+                                errorTick++
+                                container.sound.play(Sfx.THUD)
+                            }
                             KeyResult.COMPLETE -> {
                                 position = engine.position
+                                container.sound.play(Sfx.CHIME)
                                 finish(engine.metrics(now))
                             }
                             KeyResult.IGNORED -> Unit

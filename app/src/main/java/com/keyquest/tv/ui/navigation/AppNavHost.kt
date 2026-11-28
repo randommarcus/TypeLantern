@@ -8,6 +8,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.keyquest.tv.ui.screens.CustomReviewPickerScreen
 import com.keyquest.tv.ui.screens.DiplomaScreen
+import com.keyquest.tv.ui.screens.GamePlayScreen
+import com.keyquest.tv.ui.screens.GamesScreen
 import com.keyquest.tv.ui.screens.ProgressScreen
 import com.keyquest.tv.ui.screens.TestPlayScreen
 import com.keyquest.tv.ui.screens.TestsScreen
@@ -82,8 +84,9 @@ fun AppNavHost(hasKeyboard: Boolean, modifier: Modifier = Modifier) {
         }
         composable(Routes.PROGRESS) { ProgressScreen(onCertificate = { nav.navigate(Routes.DIPLOMA) }) }
         composable(Routes.DIPLOMA) { DiplomaScreen() }
-        composable(Routes.GAMES) {
-            PlaceholderScreen("Games", "Typing games arrive in Phase 5.", back)
+        composable(Routes.GAMES) { GamesScreen(onPlay = { id, all -> nav.navigate(Routes.game(id, all)) }) }
+        composable(Routes.GAME_PLAY) { e ->
+            GamePlayScreen(gameId = e.arg("gameId"), allKeys = e.arg("all") == "true", hasKeyboard = hasKeyboard, onBack = back)
         }
     }
 }

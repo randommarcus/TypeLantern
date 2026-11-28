@@ -4,12 +4,12 @@ Offline-first educational typing tutor for Android TV / Google TV, driven by a U
 plus the 5-way D-pad remote. UI is 100% original (not a clone of any desktop product).
 
 ## Status
-Phases 1-4 complete (verified on the real TV). Roadmap:
+Phases 1-5 complete (verified on the real TV). Roadmap:
 1. Foundation & shell (done)
 2. Typing engine, WPM/accuracy/bigram calc, vector on-screen keyboard, Room schema for profiles & stats (done)
 3. JSON curriculum (6 courses), lesson progression, Smart/Custom Review (done)
 4. Typing tests, analytics (heatmap, trends), QR diploma (done)
-5. Three Canvas games + SoundPool audio
+5. Three Canvas games + SoundPool audio (done)
 6. Profiling, R8 rules, signing template, Play TV quality audit
 
 Build one phase at a time; stop and verify on a real TV between phases.
@@ -65,6 +65,16 @@ A lesson unlocks when the previous lesson in its course is passed. Schema change
 limit). Sessions are stored with kind `lesson` / `review` / `test` (refId `"5m"` etc.). Progress screen = stat tiles,
 `LineChart`s, and `KeyboardVisualizer(heat = ...)` as an accuracy heatmap (>= 5 attempts per key). Certificate levels
 need a test at >= 90% accuracy. The QR code (zxing core, drawn as vectors) holds plain text, so phones read it offline.
+
+## Games and audio
+`games/`: each game implements `TypingGame` (plain-Kotlin logic `update(dt)`/`onChar`, Canvas `draw`), unit-tested in
+`GamesTest`. `GameHost` (ui/screens/GamesScreens.kt) drives `update` from `withFrameNanos` and redraws via a frame
+counter read only in `drawBehind`: no recomposition per frame. Use `GameText` for text (cached layouts), pass overscan
+insets from `resize`, keep the HUD inside them. Words come from `WordSource` (practised letters + home row, or a-z).
+Best scores live in SharedPreferences (`SettingsRepository.recordScore`); sessions are saved with kind `game`.
+`audio/SoundFx`: effects are synthesized (`Synth`) into cache WAVs on first use and played via SoundPool; honours the
+Settings toggles (sound on by default, key clicks off by default). Add a new sound by adding an `Sfx` + a `Synth` case
+and bump the `_v1` file suffix when changing a sound so caches regenerate.
 
 ## Typing screen pattern
 Hot-path state (`position`, error flash, highlight) is read ONLY inside `drawWithCache`/`onDrawBehind` lambdas or

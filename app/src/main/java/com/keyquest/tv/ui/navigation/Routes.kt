@@ -19,6 +19,9 @@ object Routes {
 
     fun test(minutes: Int) = "test/$minutes"
 
+    const val GAME_PLAY = "game/{gameId}/{all}"
+    fun game(id: String, allKeys: Boolean) = "game/$id/$allKeys"
+
     fun course(id: String) = "course/$id"
     fun lesson(courseId: String, lessonId: String) = "lesson/$courseId/$lessonId"
 
