@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -11,6 +12,14 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Release signing: keystore.properties (local, gitignored; see docs/RELEASING.md) or TL_* environment variables (CI).
+// Without either, release builds are left unsigned.
+val keystoreProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun signingValue(key: String, env: String): String? = keystoreProps.getProperty(key) ?: System.getenv(env)
+val releaseStore: String? = signingValue("storeFile", "TL_KEYSTORE_FILE")
+
 android {
     namespace = "com.typelantern.tv"
     compileSdk = 35
@@ -20,7 +29,19 @@ android {
         minSdk = 24          // keeps older Android TV boxes working (Play TV guideline: minSdk <= 31)
         targetSdk = 35       // Play requires >= 34 for Android TV
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseStore)
+                storePassword = signingValue("storePassword", "TL_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "TL_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "TL_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -31,7 +52,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Signing config template is added in Phase 6.
+            signingConfig = signingConfigs.findByName("release")
         }
         // Release-speed build for testing on a TV: R8, not debuggable, signed with the debug key.
         // Debug builds of Compose are several times slower; judge performance only on this one.
@@ -47,6 +68,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Room schemas let MigrationTest build every old database version.
+    sourceSets["androidTest"].assets.srcDir("$projectDir/schemas")
+
     buildFeatures {
         compose = true
     }
@@ -54,6 +78,15 @@ android {
     lint {
         // lifecycle's LiveData detector crashes on Kotlin 2 analysis APIs (we use no LiveData).
         disable += "NullSafeMutableLiveData"
+        // Compose runtime 1.10's detectors are built for a newer lint than AGP 8.7 ships (IncompatibleClassChangeError).
+        // ProduceStateDoesNotAssignValue misfires on `?: return@produceState` with this lint (every producer assigns).
+        disable += listOf("FrequentlyChangingValue", "RememberInComposition", "ProduceStateDoesNotAssignValue")
+    }
+
+    // The dependency-info blob is for Play only (F-Droid and other stores reject it in APKs).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
     }
 
     packaging {
@@ -86,5 +119,14 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.org.json) // android.jar's org.json is stubbed on the JVM
 
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.test.espresso) // 3.7+ runs on Android 16+ (older ones crash in InputManager)
+
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

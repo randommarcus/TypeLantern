@@ -5,6 +5,14 @@ and follow Lumi the lantern through a journey that lights one lantern for every 
 
 Offline, no account, no ads, no network permission.
 
+## Install
+
+- **Google Play**: coming soon (Android TV).
+- **Sideload**: download `TypeLantern-x.y.z.apk` from the [latest release](../../releases/latest) and follow the
+  install steps on the release page (Downloader app on the TV, or `adb install`).
+
+You need a USB or Bluetooth keyboard connected to the TV. Menus work with the remote.
+
 ## Features
 
 - **One learning journey**: Home Row Heroes, Top Row Climbers, Bottom Row Divers, Capitals & Marks, Speed Builders,
@@ -27,6 +35,14 @@ no bitmaps, no native libraries. Sounds are synthesized at first run.
 
 Performance is tuned for budget TVs (1-2 GB RAM): R8, a baseline profile, isolated graphics layers, no endless
 animations (an idle screen renders no frames). See `CLAUDE.md` for the architecture and conventions.
+
+## Tests
+
+- Unit tests (JVM): typing engine, curriculum file, review generator, analytics, games, name cleaning.
+- Device tests (`connectedDebugAndroidTest`): Room migrations, repositories on real SQLite, and an end-to-end UI
+  walk through every screen (navigation, profile rename, typing in lessons, review and tests, settings).
+- CI runs unit tests, lint and a release-speed build on every push. Releases are described in
+  [`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## Build
 
@@ -58,3 +74,12 @@ app/src/main/java/com/typelantern/tv/
   ui/           Compose screens, components, theme, navigation
 app/src/main/assets/curriculum/   courses.json, words.txt, passages.txt
 ```
+
+## Privacy
+
+TypeLantern collects no data. See [`docs/PRIVACY.md`](docs/PRIVACY.md).
+
+## Licence
+
+[Apache License 2.0](LICENSE). The name "TypeLantern" and the Lumi character are the project's; forks published to
+app stores should use their own name and icon.

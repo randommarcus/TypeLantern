@@ -4,14 +4,15 @@ Offline-first educational typing tutor for Android TV / Google TV, driven by a U
 plus the 5-way D-pad remote. UI is 100% original (not a clone of any desktop product).
 
 ## Status
-Phases 1-5 complete (verified on the real TV), plus a performance pass, the curriculum rebuilt as one journey, and
+Phases 1-6 complete (verified on the real TV), plus a performance pass, the curriculum rebuilt as one journey, and
 the TypeLantern rebrand (lantern theme, Lumi the mascot, profile rename; the QR certificate was dropped). Roadmap:
 1. Foundation & shell (done)
 2. Typing engine, WPM/accuracy/bigram calc, vector on-screen keyboard, Room schema for profiles & stats (done)
 3. JSON curriculum (7 courses), lesson progression, Smart/Custom Review (done)
 4. Typing tests, analytics (heatmap, trends), certificate (done)
 5. Three Canvas games + SoundPool audio (done)
-6. Profiling, R8 rules, signing template, Play TV quality audit
+6. Release readiness: device tests, R8 review, release signing, CI + GitHub releases, Play listing, TV quality
+   audit (done; see docs/RELEASING.md, docs/play-store/, docs/PRIVACY.md). Licence: Apache-2.0.
 
 Build one phase at a time; stop and verify on a real TV between phases.
 
@@ -121,7 +122,13 @@ never a bitmap. Text on cards must fit at 1080p (check titles on the TV: two lin
 - Keystroke path must not allocate or trigger broad recomposition: hoist state, immutable data classes, read state in
   the smallest scope (use lambdas / `derivedStateOf` / draw-phase reads).
 - Keep dependencies minimal; keep AAB small; release builds use R8 + resource shrinking.
-- No native libraries (16 KB page-size and 32/64-bit safe by default).
+- No native libraries of our own. Compose brings `libandroidx.graphics.path.so` (64-bit builds are 16 KB
+  aligned); re-check LOAD alignment and `zipalign -c -P 16` after dependency bumps.
+- Tests: `testDebugUnitTest` (JVM) and `connectedDebugAndroidTest` (MigrationTest, RepositoryTest, AppFlowTest).
+  AppFlowTest clicks via `SemanticsActions.OnClick` (tv-material surfaces ignore touch) and types with
+  `sendStringSync`. Add a schema JSON + MigrationTest case for every DB version bump.
+- Lint: AGP 8.7's lint can't run Compose 1.10's runtime detectors; three are disabled in `app/build.gradle.kts`.
+  Re-enable them after upgrading AGP.
 
 ## Build & deploy
 Requires JDK 17-21 (Gradle 8.9 does not run on JDK 25, which newer Android Studio versions bundle). On this PC,
@@ -130,7 +137,7 @@ Temurin 21 is set in `~/.gradle/gradle.properties` (`org.gradle.java.home`):
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 .\gradlew.bat assembleDebug
 .\gradlew.bat assembleQa         # release-speed APK for testing on the TV (installs over debug, keeps data)
-.\gradlew.bat bundleRelease      # .aab (signing config template arrives in Phase 6)
+.\gradlew.bat bundleRelease      # .aab; signed when keystore.properties or TL_* env vars exist (docs/RELEASING.md)
 ```
 `local.properties` (gitignored) holds `sdk.dir`.
 
