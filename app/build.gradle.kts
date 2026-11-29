@@ -78,9 +78,6 @@ android {
     lint {
         // lifecycle's LiveData detector crashes on Kotlin 2 analysis APIs (we use no LiveData).
         disable += "NullSafeMutableLiveData"
-        // Compose runtime 1.10's detectors are built for a newer lint than AGP 8.7 ships (IncompatibleClassChangeError).
-        // ProduceStateDoesNotAssignValue misfires on `?: return@produceState` with this lint (every producer assigns).
-        disable += listOf("FrequentlyChangingValue", "RememberInComposition", "ProduceStateDoesNotAssignValue")
     }
 
     // The dependency-info blob is for Play only (F-Droid and other stores reject it in APKs).

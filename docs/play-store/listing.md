@@ -51,8 +51,8 @@ Menus work with the TV remote.
 
 **App category**: Education. **Tags**: Education, Kids, Learning.
 **Contact email**: your developer email (required by Play; shown on the listing).
-**Website**: the GitHub repository URL.
-**Privacy policy URL**: `https://github.com/<you>/TypeLantern/blob/main/docs/PRIVACY.md`
+**Website**: https://github.com/randommarcus/TypeLantern
+**Privacy policy URL**: `https://github.com/randommarcus/TypeLantern/blob/main/docs/PRIVACY.md`
 
 ## Graphics
 

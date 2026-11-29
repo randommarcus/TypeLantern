@@ -127,11 +127,10 @@ never a bitmap. Text on cards must fit at 1080p (check titles on the TV: two lin
 - Tests: `testDebugUnitTest` (JVM) and `connectedDebugAndroidTest` (MigrationTest, RepositoryTest, AppFlowTest).
   AppFlowTest clicks via `SemanticsActions.OnClick` (tv-material surfaces ignore touch) and types with
   `sendStringSync`. Add a schema JSON + MigrationTest case for every DB version bump.
-- Lint: AGP 8.7's lint can't run Compose 1.10's runtime detectors; three are disabled in `app/build.gradle.kts`.
-  Re-enable them after upgrading AGP.
+- Lint runs on AGP 8.13 (older AGP lint crashes on Compose 1.10's detectors; keep AGP current with Compose).
 
 ## Build & deploy
-Requires JDK 17-21 (Gradle 8.9 does not run on JDK 25, which newer Android Studio versions bundle). On this PC,
+Requires JDK 17-21 (Gradle 8.13, AGP 8.13). On this PC,
 Temurin 21 is set in `~/.gradle/gradle.properties` (`org.gradle.java.home`):
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
