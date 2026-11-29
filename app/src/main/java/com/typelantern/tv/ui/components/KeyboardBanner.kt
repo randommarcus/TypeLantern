@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.typelantern.tv.ui.theme.Coral
 import com.typelantern.tv.ui.theme.Sunshine
 
 /** One-line pill for headers of typing screens, where vertical space goes to the keyboard and hands. */
@@ -27,6 +28,21 @@ fun NoKeyboardChip(modifier: Modifier = Modifier) {
     ) {
         ArtIcon(Art.KEYBOARD, Modifier.size(32.dp))
         Text("Connect a keyboard", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Shown on typing screens while Caps Lock is on (letters typed only in the wrong case are not counted as oops). */
+@Composable
+fun CapsLockChip(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .background(Coral.tinted(0.55f), RoundedCornerShape(50))
+            .padding(horizontal = 14.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ArtIcon(Art.KEYBOARD, Modifier.size(32.dp))
+        Text("Caps Lock is on", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

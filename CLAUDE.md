@@ -127,6 +127,8 @@ never a bitmap. Text on cards must fit at 1080p (check titles on the TV: two lin
 - Tests: `testDebugUnitTest` (JVM) and `connectedDebugAndroidTest` (MigrationTest, RepositoryTest, AppFlowTest).
   AppFlowTest clicks via `SemanticsActions.OnClick` (tv-material surfaces ignore touch) and types with
   `sendStringSync`. Add a schema JSON + MigrationTest case for every DB version bump.
+- Caps Lock: `input/CapsLock` is fed from a window key callback in `MainActivity` (every key, incl. Caps Lock itself) so the
+  "Caps Lock is on" chip updates live; typing screens ignore letters that are wrong only by case while it is on.
 - Lint runs on AGP 8.13 (older AGP lint crashes on Compose 1.10's detectors; keep AGP current with Compose).
 
 ## Build & deploy

@@ -75,6 +75,8 @@ import com.typelantern.tv.typing.TypingMetrics
 import com.typelantern.tv.ui.components.HAND_ASPECT
 import com.typelantern.tv.ui.components.HandGuide
 import com.typelantern.tv.ui.components.KeyboardVisualizer
+import com.typelantern.tv.input.CapsLock
+import com.typelantern.tv.ui.components.CapsLockChip
 import com.typelantern.tv.ui.components.NoKeyboardChip
 import com.typelantern.tv.ui.components.TYPING_LINE_HEIGHT
 import com.typelantern.tv.ui.components.TvScaffold
@@ -119,6 +121,7 @@ fun TypingPlayer(
     var errorTick by remember(lines, round) { mutableIntStateOf(0) }
     var errorFlash by remember(lines, round) { mutableStateOf(false) }
     var hintVisible by remember(lines, round) { mutableStateOf(false) }
+    val capsOn by CapsLock.on.collectAsStateWithLifecycle()
     var live by remember(lines, round) { mutableStateOf(TypingMetrics.EMPTY) }
     var finished by remember(lines, round) { mutableStateOf<TypingMetrics?>(null) }
     var remainingMs by remember(lines, round) { mutableLongStateOf(timeLimitMs ?: 0L) }
@@ -188,6 +191,7 @@ fun TypingPlayer(
             if (finished == null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!hasKeyboard) NoKeyboardChip()
+                    if (capsOn) CapsLockChip()
                     LiveStats({ live }, if (timeLimitMs != null) ({ remainingMs }) else null)
                 }
             }
@@ -211,6 +215,12 @@ fun TypingPlayer(
                         val cp = e.utf16CodePoint
                         if (cp < 32 || cp > 0xFFFF) return@onPreviewKeyEvent false
                         if (e.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent true
+                        val ch = cp.toChar()
+                        val expected = text.getOrNull(engine.position)
+                        // Caps Lock (often hit by accident): a letter that is only wrong by case is not an oops.
+                        if (e.nativeKeyEvent.isCapsLockOn && expected != null && ch.isLetter() && ch != expected && ch.lowercaseChar() == expected.lowercaseChar()) {
+                            return@onPreviewKeyEvent true
+                        }
                         val now = e.nativeKeyEvent.eventTime
                         when (engine.onChar(cp.toChar(), now)) {
                             KeyResult.CORRECT -> {
