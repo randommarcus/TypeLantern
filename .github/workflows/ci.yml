@@ -18,7 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests, lint and release-speed build
         run: ./gradlew testDebugUnitTest lintQa assembleQa
       - name: Upload test and lint reports
